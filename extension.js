@@ -59,7 +59,6 @@ function applyTTIndentation(text, indentStr) {
             continue;
         }
 
-        // Leading whitespace from js-beautify (HTML structural indent)
         const baseIndent = /** @type {string} */ (line.match(/^(\s*)/)?.[1] ?? '');
 
         let outputDeindent = 0;
@@ -115,7 +114,7 @@ function formatText(text, doc) {
     return applyTTIndentation(restored, indentStr);
 }
 
-// ── Smart Comment Toggling ────────────────────────────────────────────────────
+// ── Handle Comment Toggling ────────────────────────────────────────────────────
 
 const TT_TAG_OPEN  = '[%';
 const TT_TAG_CLOSE = '%]';
@@ -123,36 +122,73 @@ const HTML_COMMENT_OPEN  = '<!--';
 const HTML_COMMENT_CLOSE = '-->';
 
 /**
- * Check if a position is inside a TT tag block [% ... %]
  * @param {vscode.TextDocument} document
  * @param {number} offset
+ * @returns {'tt' | 'css' | 'js' | 'html'}
  */
-function isInTTContext(document, offset) {
+function getContext(document, offset) {
     const text = document.getText();
-    let depth = 0;
+    let ttDepth = 0;
+    let inStyle = false;
+    let inScript = false;
     let pos = 0;
 
     while (pos < offset) {
-        // Check for TT tag open
         if (text.slice(pos, pos + 2) === TT_TAG_OPEN) {
-            depth++;
+            ttDepth++;
             pos += 2;
             continue;
         }
-        // Check for TT tag close
-        if (text.slice(pos, pos + 2) === TT_TAG_CLOSE && depth > 0) {
-            depth--;
+        if (text.slice(pos, pos + 2) === TT_TAG_CLOSE && ttDepth > 0) {
+            ttDepth--;
             pos += 2;
             continue;
         }
+
+        if (text.slice(pos, pos + 6).toLowerCase() === '<style') {
+            const closeIdx = text.indexOf('>', pos);
+            if (closeIdx !== -1 && closeIdx >= pos) {
+                if (closeIdx < offset) {
+                    inStyle = true;
+                    pos = closeIdx + 1;
+                    continue;
+                }
+            }
+        }
+
+        if (text.slice(pos, pos + 8).toLowerCase() === '</style>') {
+            inStyle = false;
+            pos += 8;
+            continue;
+        }
+
+        if (text.slice(pos, pos + 7).toLowerCase() === '<script') {
+            const closeIdx = text.indexOf('>', pos);
+            if (closeIdx !== -1 && closeIdx >= pos) {
+                if (closeIdx < offset) {
+                    inScript = true;
+                    pos = closeIdx + 1;
+                    continue;
+                }
+            }
+        }
+
+        if (text.slice(pos, pos + 9).toLowerCase() === '</script>') {
+            inScript = false;
+            pos += 9;
+            continue;
+        }
+
         pos++;
     }
 
-    return depth > 0;
+    if (ttDepth > 0) return 'tt';
+    if (inStyle) return 'css';
+    if (inScript) return 'js';
+    return 'html';
 }
 
 /**
- * Toggle comment for a single line in TT context
  * @param {string} lineText
  */
 function toggleTTLineComment(lineText) {
@@ -160,24 +196,18 @@ function toggleTTLineComment(lineText) {
     const leadingWs = lineText.match(/^(\s*)/)?.[1] ?? '';
     const trailingWs = lineText.match(/(\s*)$/)?.[1] ?? '';
 
-    // Check if line is a TT block: [% ... %]
     const ttBlockMatch = trimmed.match(/^\[%\s*(.*?)\s*%\]$/);
     if (ttBlockMatch) {
         const content = ttBlockMatch[1];
-        // Check if it's already a comment: [% # ... %]
         if (content.startsWith('#')) {
-            // Remove comment - remove the # and any following space
             const uncommented = content.substring(1).trim();
             return leadingWs + '[% ' + uncommented + ' %]' + trailingWs;
         } else {
-            // Add comment - insert # after [%
             return leadingWs + '[% # ' + content + ' %]' + trailingWs;
         }
     }
 
-    // Not a TT block, wrap it as a comment
     if (trimmed.startsWith('[% #') && trimmed.endsWith('%]')) {
-        // Already commented, uncomment it
         const inner = trimmed.slice(4, -2).trim();
         return leadingWs + '[% ' + inner + ' %]' + trailingWs;
     }
@@ -193,9 +223,7 @@ function toggleHTMLLineComment(lineText) {
     const leadingWs = lineText.match(/^(\s*)/)?.[1] ?? '';
     const trailingWs = lineText.match(/(\s*)$/)?.[1] ?? '';
 
-    // Check if line has HTML comment markers
     if (trimmed.startsWith(HTML_COMMENT_OPEN) && trimmed.endsWith(HTML_COMMENT_CLOSE)) {
-        // Remove comment
         const inner = trimmed.slice(4, -3).trim();
         return leadingWs + inner + trailingWs;
     } else {
@@ -205,7 +233,45 @@ function toggleHTMLLineComment(lineText) {
 }
 
 /**
- * Get minimum indentation from multi-line text
+ * Toggle comment for a single line in CSS context
+ * @param {string} lineText
+ */
+function toggleCSSLineComment(lineText) {
+    const trimmed = lineText.trim();
+    const leadingWs = lineText.match(/^(\s*)/)?.[1] ?? '';
+    const trailingWs = lineText.match(/(\s*)$/)?.[1] ?? '';
+
+    if (trimmed.startsWith('/*') && trimmed.endsWith('*/')) {
+        const inner = trimmed.slice(2, -2).trim();
+        return leadingWs + inner + trailingWs;
+    } else {
+        return leadingWs + '/* ' + trimmed + ' */' + trailingWs;
+    }
+}
+
+/**
+ * Toggle comment for a single line in JS context
+ * @param {string} lineText
+ */
+function toggleJSLineComment(lineText) {
+    const trimmed = lineText.trim();
+    const leadingWs = lineText.match(/^(\s*)/)?.[1] ?? '';
+    const trailingWs = lineText.match(/(\s*)$/)?.[1] ?? '';
+
+    if (trimmed.startsWith('//')) {
+        const inner = trimmed.slice(2).trim();
+        return leadingWs + inner + trailingWs;
+    } else if (trimmed.startsWith('/*') && trimmed.endsWith('*/')) {
+        // Remove block comment
+        const inner = trimmed.slice(2, -2).trim();
+        return leadingWs + inner + trailingWs;
+    } else {
+        // Add line comment
+        return leadingWs + '// ' + trimmed + trailingWs;
+    }
+}
+
+/**
  * @param {string} text
  */
 function getMinIndent(text) {
@@ -221,31 +287,24 @@ function getMinIndent(text) {
 }
 
 /**
- * Toggle block comment in TT context (preserves indentation)
  * @param {string} text
  */
 function toggleTTBlockComment(text) {
     const lines = text.split('\n');
 
     if (lines.length === 1) {
-        // Single line - use same logic as line comment
         return toggleTTLineComment(text);
     }
 
-    // Multi-line - preserve indentation
     const minIndent = getMinIndent(text);
 
-    // Check if already commented - first line has [% # and last line ends with %]
     const firstTrimmed = lines[0].trim();
     const lastTrimmed = lines[lines.length - 1].trim();
 
-    // Check if first line starts with [% #
     if (firstTrimmed.startsWith('[% #') && lastTrimmed.endsWith('%]')) {
-        // Uncomment - remove # from first line's opening [% #
         const result = [];
         for (let i = 0; i < lines.length; i++) {
             if (i === 0) {
-                // Remove # from [% # to make it [%
                 const removed = lines[i].replace('[% #', '[%').trimStart();
                 result.push(minIndent + removed);
             } else if (i === lines.length - 1) {
@@ -257,14 +316,12 @@ function toggleTTBlockComment(text) {
         return result.join('\n');
     }
 
-    // Add comment - add # after [% on first line
     const result = [];
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
         const trimmed = line.trim();
 
         if (i === 0) {
-            // Check if line starts with [% and add # after it
             if (trimmed.startsWith('[%')) {
                 const afterOpen = line.indexOf('[%') + 2;
                 const before = line.substring(0, afterOpen);
@@ -283,14 +340,12 @@ function toggleTTBlockComment(text) {
 }
 
 /**
- * Toggle block comment in HTML context (preserves indentation)
  * @param {string} text
  */
 function toggleHTMLBlockComment(text) {
     const lines = text.split('\n');
 
     if (lines.length === 1) {
-        // Single line - simple toggle
         const trimmed = text.trim();
         const leadingWs = text.match(/^(\s*)/)?.[1] ?? '';
         const trailingWs = text.match(/(\s*)$/)?.[1] ?? '';
@@ -302,23 +357,18 @@ function toggleHTMLBlockComment(text) {
         return leadingWs + HTML_COMMENT_OPEN + ' ' + trimmed + ' ' + HTML_COMMENT_CLOSE + trailingWs;
     }
 
-    // Multi-line - preserve indentation
     const minIndent = getMinIndent(text);
 
-    // Check if already commented
     const firstTrimmed = lines[0].trim();
     const lastTrimmed = lines[lines.length - 1].trim();
 
     if (firstTrimmed.startsWith(HTML_COMMENT_OPEN) && lastTrimmed.endsWith(HTML_COMMENT_CLOSE)) {
-        // Uncomment - remove <!-- and --> from first and last lines
         const result = [];
         for (let i = 0; i < lines.length; i++) {
             if (i === 0) {
-                // Remove opening comment marker
                 const removed = lines[i].replace(HTML_COMMENT_OPEN, '').trimStart();
                 result.push(minIndent + removed);
             } else if (i === lines.length - 1) {
-                // Remove closing comment marker
                 const removed = lines[i].replace(HTML_COMMENT_CLOSE, '').trimEnd();
                 result.push(minIndent + removed);
             } else {
@@ -328,7 +378,6 @@ function toggleHTMLBlockComment(text) {
         return result.join('\n');
     }
 
-    // Add comment
     const result = [];
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
@@ -346,7 +395,151 @@ function toggleHTMLBlockComment(text) {
 }
 
 /**
- * Smart toggle comment command handler
+ * @param {string} text
+ */
+function toggleCSSBlockComment(text) {
+    const lines = text.split('\n');
+
+    if (lines.length === 1) {
+        const trimmed = text.trim();
+        const leadingWs = text.match(/^(\s*)/)?.[1] ?? '';
+        const trailingWs = text.match(/(\s*)$/)?.[1] ?? '';
+
+        if (trimmed.startsWith('/*') && trimmed.endsWith('*/')) {
+            const inner = trimmed.slice(2, -2).trim();
+            return leadingWs + inner + trailingWs;
+        }
+        return leadingWs + '/* ' + trimmed + ' */' + trailingWs;
+    }
+
+    const minIndent = getMinIndent(text);
+    const firstTrimmed = lines[0].trim();
+    const lastTrimmed = lines[lines.length - 1].trim();
+
+    if (firstTrimmed.startsWith('/*') && lastTrimmed.endsWith('*/')) {
+        const result = [];
+        for (let i = 0; i < lines.length; i++) {
+            if (i === 0) {
+                const removed = lines[i].replace('/*', '').trimStart();
+                result.push(minIndent + removed);
+            } else if (i === lines.length - 1) {
+                const removed = lines[i].replace('*/', '').trimEnd();
+                result.push(minIndent + removed);
+            } else {
+                result.push(lines[i]);
+            }
+        }
+        return result.join('\n');
+    }
+
+    const result = [];
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const relativeIndent = line.substring(minIndent.length);
+
+        if (i === 0) {
+            result.push(minIndent + '/* ' + relativeIndent);
+        } else if (i === lines.length - 1) {
+            result.push(minIndent + relativeIndent + ' */');
+        } else {
+            result.push(line);
+        }
+    }
+    return result.join('\n');
+}
+
+/**
+ * @param {string} text
+ */
+function toggleJSBlockComment(text) {
+    const lines = text.split('\n');
+
+    if (lines.length === 1) {
+        const trimmed = text.trim();
+        const leadingWs = text.match(/^(\s*)/)?.[1] ?? '';
+        const trailingWs = text.match(/(\s*)$/)?.[1] ?? '';
+
+        if (trimmed.startsWith('//')) {
+            const inner = trimmed.slice(2).trim();
+            return leadingWs + inner + trailingWs;
+        }
+        if (trimmed.startsWith('/*') && trimmed.endsWith('*/')) {
+            const inner = trimmed.slice(2, -2).trim();
+            return leadingWs + inner + trailingWs;
+        }
+        return leadingWs + '// ' + trimmed + trailingWs;
+    }
+
+    const minIndent = getMinIndent(text);
+    const firstTrimmed = lines[0].trim();
+    const lastTrimmed = lines[lines.length - 1].trim();
+    const allLineComments = lines.every(line => line.trim().startsWith('//'));
+    if (allLineComments) {
+        return lines.map(line => {
+            const trimmed = line.trim();
+            const leadingWs = line.match(/^(\s*)/)?.[1] ?? '';
+            return leadingWs + trimmed.replace(/^\/\/\s?/, '');
+        }).join('\n');
+    }
+
+    if (firstTrimmed.startsWith('/*') && lastTrimmed.endsWith('*/')) {
+        const result = [];
+        for (let i = 0; i < lines.length; i++) {
+            if (i === 0) {
+                const removed = lines[i].replace('/*', '').trimStart();
+                result.push(minIndent + removed);
+            } else if (i === lines.length - 1) {
+                const removed = lines[i].replace('*/', '').trimEnd();
+                result.push(minIndent + removed);
+            } else {
+                result.push(lines[i]);
+            }
+        }
+        return result.join('\n');
+    }
+
+    const result = [];
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const relativeIndent = line.substring(minIndent.length);
+
+        if (i === 0) {
+            result.push(minIndent + '/* ' + relativeIndent);
+        } else if (i === lines.length - 1) {
+            result.push(minIndent + relativeIndent + ' */');
+        } else {
+            result.push(line);
+        }
+    }
+    return result.join('\n');
+}
+
+/**
+ * @param {string} context
+ */
+function getLineCommentFn(context) {
+    switch (context) {
+        case 'tt': return toggleTTLineComment;
+        case 'css': return toggleCSSLineComment;
+        case 'js': return toggleJSLineComment;
+        default: return toggleHTMLLineComment;
+    }
+}
+
+/**
+ * Get the appropriate block comment function for context
+ * @param {string} context
+ */
+function getBlockCommentFn(context) {
+    switch (context) {
+        case 'tt': return toggleTTBlockComment;
+        case 'css': return toggleCSSBlockComment;
+        case 'js': return toggleJSBlockComment;
+        default: return toggleHTMLBlockComment;
+    }
+}
+
+/**
  * @param {vscode.TextEditor} editor
  */
 function toggleComment(editor) {
@@ -354,25 +547,25 @@ function toggleComment(editor) {
     const selection = editor.selection;
 
     if (selection.isEmpty) {
-        // No selection - toggle line comment
         const line = selection.start.line;
         const lineText = document.lineAt(line).text;
         const offset = document.offsetAt(new vscode.Position(line, 0));
-        const inTT = isInTTContext(document, offset);
+        const context = getContext(document, offset);
 
-        const newText = inTT ? toggleTTLineComment(lineText) : toggleHTMLLineComment(lineText);
+        const commentFn = getLineCommentFn(context);
+        const newText = commentFn(lineText);
 
         editor.edit(editBuilder => {
             const fullLineRange = document.lineAt(line).range;
             editBuilder.replace(fullLineRange, newText);
         });
     } else {
-        // Selection exists - toggle block comment
         const selectedText = document.getText(selection);
         const midOffset = document.offsetAt(selection.start) + Math.floor(selectedText.length / 2);
-        const inTT = isInTTContext(document, midOffset);
+        const context = getContext(document, midOffset);
 
-        const newText = inTT ? toggleTTBlockComment(selectedText) : toggleHTMLBlockComment(selectedText);
+        const commentFn = getBlockCommentFn(context);
+        const newText = commentFn(selectedText);
 
         editor.edit(editBuilder => {
             editBuilder.replace(selection, newText);
@@ -386,7 +579,6 @@ function toggleComment(editor) {
 function activate(context) {
     const selector = [{ language: 'tt' }];
 
-    // Register smart comment toggle command
     const toggleCommentCommand = vscode.commands.registerCommand('tt.toggleComment', () => {
         const editor = vscode.window.activeTextEditor;
         if (editor && editor.document.languageId === 'tt') {
@@ -395,10 +587,8 @@ function activate(context) {
     });
     context.subscriptions.push(toggleCommentCommand);
 
-    // Set keybinding context for when clause
     vscode.commands.executeCommand('setContext', 'tt.languageActive', true);
 
-    // Format entire document
     context.subscriptions.push(
         vscode.languages.registerDocumentFormattingEditProvider(selector, {
             provideDocumentFormattingEdits(document) {
@@ -411,7 +601,6 @@ function activate(context) {
         })
     );
 
-    // Format selection (expands to full lines for correct indentation)
     context.subscriptions.push(
         vscode.languages.registerDocumentRangeFormattingEditProvider(selector, {
             provideDocumentRangeFormattingEdits(document, range) {
@@ -425,7 +614,6 @@ function activate(context) {
         })
     );
 
-    // Bootstrap IntelliSense - Completion Provider
     const bootstrapCompletionProvider = new BootstrapCompletionProvider();
     context.subscriptions.push(
         vscode.languages.registerCompletionItemProvider(
@@ -435,7 +623,6 @@ function activate(context) {
         )
     );
 
-    // Bootstrap IntelliSense - Hover Provider
     const bootstrapHoverProvider = new BootstrapHoverProvider();
     context.subscriptions.push(
         vscode.languages.registerHoverProvider(selector, bootstrapHoverProvider)
