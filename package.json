@@ -32,6 +32,27 @@
         "theme": "light"
     },
     "contributes": {
+        "commands": [
+            {
+                "command": "tt.toggleComment",
+                "title": "Toggle Comment",
+                "category": "Template Toolkit"
+            }
+        ],
+        "keybindings": [
+            {
+                "command": "tt.toggleComment",
+                "key": "ctrl+/",
+                "mac": "cmd+/",
+                "when": "editorTextFocus && editorLangId == tt"
+            },
+            {
+                "command": "tt.toggleComment",
+                "key": "ctrl+shift+/",
+                "mac": "cmd+shift+/",
+                "when": "editorTextFocus && editorHasSelection && editorLangId == tt"
+            }
+        ],
         "languages": [
             {
                 "id": "tt",

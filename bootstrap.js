@@ -499,7 +499,7 @@ class BootstrapCompletionProvider {
 
     provideCompletionItems(document, position) {
         const lineText = document.lineAt(position).text.substring(0, position.character);
-
+        
         // Check if we're in a class attribute context
         const classAttrMatch = lineText.match(/class\s*=\s*["']([^"']*)$/);
         const classValueMatch = lineText.match(/class\s*=\s*["'][^"']*\s+$/);
