@@ -34,6 +34,9 @@ Converted from [TextMate Template Toolkit Bundle](https://github.com/textmate/pe
 
 ## Release Notes
 
+### 0.1.1
+- **Handle comment** for `.tt`, `html`, `css`, `js` files
+
 ### 0.1.0
 - **Auto-format** on save and on paste for `.tt` files
 - **Format Document** (`Shift+Alt+F`) powered by js-beautify HTML formatter with TT-aware block indentation
