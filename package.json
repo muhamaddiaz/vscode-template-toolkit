@@ -10,11 +10,8 @@
     },
     "main": "./out/extension.js",
     "engines": {
-        "vscode": "^1.74.0"
+        "vscode": "^1.75.0"
     },
-    "activationEvents": [
-        "onLanguage:tt"
-    ],
     "license": "MIT",
     "categories": [
         "Programming Languages",
