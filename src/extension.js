@@ -8,6 +8,10 @@ const {
 } = require('./formatter');
 const { BootstrapCompletionProvider, BootstrapHoverProvider } = require('./providers/bootstrap5-provider');
 const { registerCommentToggle } = require('./providers/comment-toggle-provider');
+const { registerDiagnostics } = require('./providers/diagnostics-provider');
+const { TTDefinitionProvider } = require('./providers/definition-provider');
+const { TTHoverProvider } = require('./providers/hover-provider');
+const { TTDocumentSymbolProvider } = require('./providers/document-symbol-provider');
 
 /**
  * @param {vscode.ExtensionContext} context
@@ -49,6 +53,33 @@ function activate(context) {
 
     // Context-aware comment toggle
     registerCommentToggle(context);
+
+    // Diagnostics provider (validation)
+    registerDiagnostics(context);
+
+    // Definition provider (go to definition)
+    context.subscriptions.push(
+        vscode.languages.registerDefinitionProvider(
+            selector,
+            new TTDefinitionProvider()
+        )
+    );
+
+    // Hover provider (directive documentation)
+    context.subscriptions.push(
+        vscode.languages.registerHoverProvider(
+            selector,
+            new TTHoverProvider()
+        )
+    );
+
+    // Document symbol provider (outline view)
+    context.subscriptions.push(
+        vscode.languages.registerDocumentSymbolProvider(
+            selector,
+            new TTDocumentSymbolProvider()
+        )
+    );
 }
 
 function deactivate() {}
