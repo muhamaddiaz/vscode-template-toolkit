@@ -111,6 +111,34 @@
                 "editor.formatOnSave": true,
                 "editor.formatOnPaste": true
             }
+        },
+        "configuration": {
+            "title": "Template Toolkit",
+            "properties": {
+                "tt.includePaths": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "default": [],
+                    "markdownDescription": "Directories (relative to a workspace folder, or absolute) searched when resolving `INCLUDE`/`PROCESS`/`WRAPPER`/`INSERT` template references for go-to-definition. The current file's directory and the workspace root are always searched as a fallback."
+                },
+                "tt.autoCloseTag": {
+                    "type": "boolean",
+                    "default": true,
+                    "markdownDescription": "Automatically expand `[%` into `[% %]` with the cursor centered."
+                },
+                "tt.autoInsertEndTag": {
+                    "type": "boolean",
+                    "default": true,
+                    "markdownDescription": "Automatically insert a matching `[% END %]` after completing a block directive such as `[% IF %]` or `[% FOREACH %]`."
+                },
+                "tt.diagnostics.enabled": {
+                    "type": "boolean",
+                    "default": true,
+                    "markdownDescription": "Report unbalanced block directives (an unclosed `[% IF %]` or a stray `[% END %]`) as errors."
+                }
+            }
         }
     },
     "scripts": {

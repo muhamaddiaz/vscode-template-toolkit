@@ -8,6 +8,10 @@ const {
 } = require('./formatter');
 const { BootstrapCompletionProvider, BootstrapHoverProvider } = require('./providers/bootstrap5-provider');
 const { registerCommentToggle } = require('./providers/comment-toggle-provider');
+const { registerTemplateLinks } = require('./providers/template-link-provider');
+const { registerFolding } = require('./providers/folding-provider');
+const { registerDiagnostics } = require('./providers/diagnostics-provider');
+const { registerBlockEditing } = require('./providers/block-editing');
 
 /**
  * @param {vscode.ExtensionContext} context
@@ -49,6 +53,18 @@ function activate(context) {
 
     // Context-aware comment toggle
     registerCommentToggle(context);
+
+    // Go-to-definition for INCLUDE/PROCESS/WRAPPER/INSERT template references
+    registerTemplateLinks(context);
+
+    // Folding for TT block directives (IF/FOREACH/BLOCK/...)
+    registerFolding(context);
+
+    // Diagnostics for unbalanced block directives
+    registerDiagnostics(context);
+
+    // Block-aware editing: pad [% %] and auto-insert [% END %]
+    registerBlockEditing(context);
 }
 
 function deactivate() {}
