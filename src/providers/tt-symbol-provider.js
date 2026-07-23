@@ -2,7 +2,7 @@
 'use strict';
 
 const vscode = require('vscode');
-const { scanSymbols } = require('../tt-symbols');
+const { scanSymbols, documentSymbols } = require('../tt-symbols');
 
 /**
  * True if the cursor (given the text before it) is inside a "[% %]" tag and not
@@ -107,6 +107,36 @@ class TTDefinitionProvider {
 }
 
 /**
+ * Outline / breadcrumbs for BLOCK and MACRO definitions.
+ */
+class TTDocumentSymbolProvider {
+    /**
+     * @param {vscode.TextDocument} document
+     * @returns {vscode.DocumentSymbol[]}
+     */
+    provideDocumentSymbols(document) {
+        const toSymbol = (node) => {
+            const range = new vscode.Range(
+                document.positionAt(node.startIndex),
+                document.positionAt(node.endIndex)
+            );
+            const selectionRange = new vscode.Range(
+                document.positionAt(node.startIndex),
+                document.positionAt(node.headerEnd)
+            );
+            const kind = node.kind === 'MACRO'
+                ? vscode.SymbolKind.Function
+                : vscode.SymbolKind.Module;
+            const symbol = new vscode.DocumentSymbol(node.name, node.kind, kind, range, selectionRange);
+            symbol.children = node.children.map(toSymbol);
+            return symbol;
+        };
+
+        return documentSymbols(document.getText()).map(toSymbol);
+    }
+}
+
+/**
  * @param {vscode.ExtensionContext} context
  */
 function registerTTSymbols(context) {
@@ -119,6 +149,10 @@ function registerTTSymbols(context) {
         vscode.languages.registerDefinitionProvider(
             selector,
             new TTDefinitionProvider()
+        ),
+        vscode.languages.registerDocumentSymbolProvider(
+            selector,
+            new TTDocumentSymbolProvider()
         )
     );
 }
@@ -127,5 +161,6 @@ module.exports = {
     inSymbolContext,
     TTSymbolCompletionProvider,
     TTDefinitionProvider,
+    TTDocumentSymbolProvider,
     registerTTSymbols,
 };

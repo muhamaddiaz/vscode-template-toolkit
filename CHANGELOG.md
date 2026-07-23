@@ -3,6 +3,11 @@ All notable changes to the "tt3" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## 0.3.0
+- **IntelliSense** — completion and hover for TT directives (`IF`, `FOREACH`, `WRAPPER`, `MACRO`, `TRY`, …) and virtual methods (`.keys`, `.size`, `.sort`, `.join`, `.first`, `.match`, `.upper`, …)
+- **In-file symbols** — completion and go-to-definition (F12 / Ctrl-click) for the `BLOCK` and `MACRO` names and variables defined in the current file
+- **Outline** — `BLOCK` and `MACRO` definitions appear in the Outline view, breadcrumbs, and `Ctrl+Shift+O`
+
 ## 0.2.0
 - **Go-to-definition** — `INCLUDE` / `PROCESS` / `WRAPPER` / `INSERT` template paths are now Ctrl-clickable links. Resolved against `tt.includePaths`, the current file's directory, then the workspace root
 - **Block-aware editing** — typing `[%` expands to `[% %]`, and completing a block opener such as `[% IF %]` or `[% FOREACH %]` auto-inserts a matching `[% END %]` (toggle with `tt.autoCloseTag` / `tt.autoInsertEndTag`)

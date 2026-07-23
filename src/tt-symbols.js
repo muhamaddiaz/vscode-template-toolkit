@@ -12,7 +12,7 @@
  * @module tt-symbols
  */
 
-const { forEachTag } = require('./tt-block-scan');
+const { forEachTag, scanBlockDirectives } = require('./tt-block-scan');
 
 /**
  * @typedef {Object} SymbolHit
@@ -88,6 +88,94 @@ function collect(re, inner, base, group, out) {
     }
 }
 
+/**
+ * @typedef {Object} SymbolNode
+ * @property {'BLOCK'|'MACRO'} kind
+ * @property {string} name
+ * @property {number} startIndex - Offset of the opening directive keyword.
+ * @property {number} headerEnd - Offset just after the name (selection range end).
+ * @property {number} endIndex - Offset just after the closing END.
+ * @property {SymbolNode[]} children
+ */
+
+/**
+ * Parse the name that follows a BLOCK/MACRO keyword.
+ *
+ * @param {string} text
+ * @param {{ word: string, index: number, length: number }} hit
+ * @returns {{ name: string, end: number }}
+ */
+function parseDefinitionName(text, hit) {
+    const afterKeyword = hit.index + hit.length;
+    const after = text.slice(afterKeyword, afterKeyword + 200);
+    if (hit.word === 'BLOCK') {
+        const m = after.match(/^\s+(['"]?)([\w./-]+)\1/);
+        if (m) return { name: m[2], end: afterKeyword + m[0].length };
+        return { name: '(anonymous block)', end: afterKeyword };
+    }
+    const m = after.match(/^\s+([A-Za-z_]\w*)/);
+    if (m) return { name: m[1], end: afterKeyword + m[0].length };
+    return { name: '(macro)', end: afterKeyword };
+}
+
+/**
+ * Build a nested tree of BLOCK / MACRO definitions with full ranges, for the
+ * document outline. Non-named block directives (IF/FOREACH/...) still balance
+ * the stack so nesting is correct, but only BLOCK/MACRO become nodes.
+ *
+ * @param {string} text
+ * @returns {SymbolNode[]}
+ */
+function documentSymbols(text) {
+    /** @type {SymbolNode[]} */
+    const roots = [];
+    /** @type {{ node: SymbolNode | null }[]} */
+    const frames = [];
+
+    const parentChildren = () => {
+        for (let i = frames.length - 1; i >= 0; i--) {
+            if (frames[i].node) return frames[i].node.children;
+        }
+        return roots;
+    };
+
+    for (const hit of scanBlockDirectives(text)) {
+        if (hit.kind === 'open') {
+            let node = null;
+            if (hit.word === 'BLOCK' || hit.word === 'MACRO') {
+                const { name, end } = parseDefinitionName(text, hit);
+                node = {
+                    kind: hit.word,
+                    name,
+                    startIndex: hit.index,
+                    headerEnd: end,
+                    endIndex: end,
+                    children: [],
+                };
+            }
+            frames.push({ node });
+        } else if (hit.kind === 'close') {
+            const frame = frames.pop();
+            if (frame && frame.node) {
+                // Extend the range to cover the whole closing "... %]" tag.
+                const close = text.indexOf('%]', hit.index + hit.length);
+                frame.node.endIndex = close === -1 ? hit.index + hit.length : close + 2;
+                parentChildren().push(frame.node);
+            }
+        }
+        // MID directives don't affect the definition stack.
+    }
+
+    // Attach any nodes left open (unbalanced document) at their current depth.
+    while (frames.length) {
+        const frame = frames.pop();
+        if (frame && frame.node) parentChildren().push(frame.node);
+    }
+
+    return roots;
+}
+
 module.exports = {
     scanSymbols,
+    documentSymbols,
 };

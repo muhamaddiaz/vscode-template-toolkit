@@ -54,7 +54,7 @@ const { TTFoldingProvider } = require(path.join(SRC, 'providers', 'folding-provi
 const { resolveTemplate } = require(path.join(SRC, 'providers', 'template-link-provider.js'));
 const { scanBlockDirectives } = require(path.join(SRC, 'tt-block-scan.js'));
 const { completionContext } = require(path.join(SRC, 'providers', 'tt-language-provider.js'));
-const { scanSymbols } = require(path.join(SRC, 'tt-symbols.js'));
+const { scanSymbols, documentSymbols } = require(path.join(SRC, 'tt-symbols.js'));
 const { inSymbolContext } = require(path.join(SRC, 'providers', 'tt-symbol-provider.js'));
 
 // ---------------------------------------------------------------------------
@@ -173,6 +173,22 @@ console.log('symbols (scanSymbols)');
     eq('ignores comment defs', scanSymbols('[%# BLOCK nope %]').blocks.length, 0);
     // "==" is not an assignment
     eq('== is not an assignment', scanSymbols('[% IF a == b %]').variables.length, 0);
+}
+
+console.log('outline (documentSymbols)');
+{
+    const src = '[% BLOCK header %]\n [% MACRO greet(n) BLOCK %][% n %][% END %]\n[% END %]\n[% BLOCK footer %][% END %]';
+    const tree = documentSymbols(src);
+    const shape = tree.map((n) => ({ kind: n.kind, name: n.name, kids: n.children.map((c) => c.name) }));
+    eq('top-level BLOCKs with nested MACRO', shape, [
+        { kind: 'BLOCK', name: 'header', kids: ['greet'] },
+        { kind: 'BLOCK', name: 'footer', kids: [] },
+    ]);
+    // range spans opener..END
+    const header = tree[0];
+    eq('BLOCK range ends after its END', src.slice(header.endIndex - 9, header.endIndex), '[% END %]');
+    eq('selection range covers the name', src.slice(header.startIndex, header.headerEnd).includes('header'), true);
+    eq('no symbols for plain IF/FOREACH', documentSymbols('[% IF a %]x[% END %]').length, 0);
 }
 
 console.log('symbol context (inSymbolContext)');

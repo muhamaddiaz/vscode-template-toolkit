@@ -13,6 +13,9 @@ Converted from [TextMate Template Toolkit Bundle](https://github.com/textmate/pe
 - TT2
 
 ### Language features:
+- **IntelliSense** — completion + hover for TT directives and virtual methods (`.keys`, `.size`, `.sort`, `.join`, …)
+- **In-file symbols** — completion and go-to-definition for `BLOCK` / `MACRO` names and variables defined in the file
+- **Outline** — `BLOCK` / `MACRO` definitions in the Outline view, breadcrumbs, and `Ctrl+Shift+O`
 - **Go-to-definition** — Ctrl-click a template path in `[% INCLUDE %]`, `[% PROCESS %]`, `[% WRAPPER %]`, or `[% INSERT %]` to open it
 - **Block-aware editing** — `[%` expands to `[% %]`, and block openers (`[% IF %]`, `[% FOREACH %]`, …) auto-insert a matching `[% END %]`
 - **Folding** — collapse `IF` / `FOREACH` / `BLOCK` / `WRAPPER` / … blocks
@@ -50,6 +53,11 @@ Converted from [TextMate Template Toolkit Bundle](https://github.com/textmate/pe
 - WRAPPER
 
 ## Release Notes
+
+### 0.3.0
+- **IntelliSense** — completion + hover for TT directives and virtual methods
+- **In-file symbols** — completion and go-to-definition for `BLOCK` / `MACRO` names and variables
+- **Outline** — `BLOCK` / `MACRO` definitions in the Outline view and breadcrumbs
 
 ### 0.2.0
 - **Go-to-definition** for `INCLUDE` / `PROCESS` / `WRAPPER` / `INSERT` template paths (Ctrl-click), resolved via `tt.includePaths` + the current file's directory

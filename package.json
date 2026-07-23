@@ -2,7 +2,7 @@
     "name": "tt",
     "displayName": "Template Toolkit",
     "description": "VS Code support for Perl Template Toolkit + Formatter syntax",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "publisher": "muhamaddiaz",
     "repository": {
         "type": "git",
