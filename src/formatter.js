@@ -115,7 +115,13 @@ function restoreTTTags(text, stored) {
         escapeRegex(PLACEHOLDER_PREFIX) + '(\\d+)' + escapeRegex(PLACEHOLDER_SUFFIX),
         'g'
     );
-    return text.replace(placeholderPattern, (_, id) => stored[+id]);
+    return text.replace(placeholderPattern, (match, id) => {
+        const index = +id;
+        // Only substitute placeholders we actually created. This prevents a
+        // literal "[__TT<n>__]" already present in the source from being
+        // clobbered (and out-of-range ids from stringifying to "undefined").
+        return index < stored.length ? stored[index] : match;
+    });
 }
 
 /**
@@ -193,20 +199,20 @@ function applyTTBlockIndentation(text, indentStr) {
         // Count directives that affect indentation
         const { openCount, midCount, closeCount } = countDirectives(trimmed);
 
-        // Calculate indent adjustment:
+        // Calculate the indent used to PRINT this line:
         // - MID and CLOSE directives deindent BEFORE the line
-        // - OPEN and MID directives indent AFTER the line
         const deindentBefore = midCount + closeCount;
-        const indentAfter = openCount + midCount;
-
-        // Apply deindent before printing
-        const currentIndent = Math.max(0, indentLevel - deindentBefore);
+        const displayIndent = Math.max(0, indentLevel - deindentBefore);
 
         // Print line with combined indentation
-        result.push(htmlIndent + indentStr.repeat(currentIndent) + trimmed);
+        result.push(htmlIndent + indentStr.repeat(displayIndent) + trimmed);
 
-        // Update indent level for next line
-        indentLevel = currentIndent + indentAfter;
+        // Update the running indent level from the NET block change only.
+        // MID directives (ELSE/ELSIF/...) are net-neutral, so the level moves
+        // purely by opens minus closes. Deriving the next level from the
+        // clamped displayIndent would corrupt lines that both open and close
+        // a block (e.g. "[% IF x %]...[% END %]" on a single line).
+        indentLevel = Math.max(0, indentLevel + openCount - closeCount);
     }
 
     return result.join('\n');

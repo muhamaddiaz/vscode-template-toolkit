@@ -237,7 +237,9 @@ function isWhitespace(char) {
  * Check if character is valid for identifiers
  */
 function isIdentifierChar(char) {
-    return /[a-zA-Z0-9_\.]/.test(char);
+    // Guard against undefined (past end of text): /.../.test(undefined) would
+    // coerce to the string "undefined" and match, mis-tokenizing a trailing '_'.
+    return char !== undefined && /[a-zA-Z0-9_\.]/.test(char);
 }
 
 /**

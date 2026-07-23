@@ -60,10 +60,20 @@ class CommentToggleProvider {
         for (let i = 0; i < offset; i++) {
             // Check for opening tag [% (with optional chomp modifiers)
             if (text[i] === '[' && text[i + 1] === '%') {
-                // Check if this is a comment tag [%#
-                if (text[i + 2] === '#') {
+                // Check if this is a comment tag, allowing an optional chomp
+                // modifier and whitespace before the '#' (e.g. "[%#", "[% #",
+                // "[%- # "). This must match the block-comment token declared in
+                // language-configuration.json ("[% #").
+                let k = i + 2;
+                if (text[k] === '-' || text[k] === '+' || text[k] === '~' || text[k] === '=') {
+                    k++;
+                }
+                while (k < text.length && /\s/.test(text[k])) {
+                    k++;
+                }
+                if (text[k] === '#') {
                     // Skip until we find the closing %]
-                    let j = i + 3;
+                    let j = k + 1;
                     while (j < text.length) {
                         if (text[j] === '%' && text[j + 1] === ']') {
                             i = j + 1;
@@ -294,15 +304,6 @@ class CommentToggleProvider {
             vscode.TextEdit.insert(range.end, ' ' + endComment),
             vscode.TextEdit.insert(insertStartPos, startComment + ' ')
         ];
-    }
-
-    /**
-     * Escape special regex characters.
-     * @param {string} str
-     * @returns {string}
-     */
-    escapeRegex(str) {
-        return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 }
 

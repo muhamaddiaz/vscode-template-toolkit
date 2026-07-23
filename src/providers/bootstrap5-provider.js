@@ -5,6 +5,20 @@ const { getAllBootstrapClasses, getClassDescription } = require('../data/bootstr
 // Cached completion items
 let cachedCompletionItems = null;
 
+// Cached Set of all class names for O(1) hover lookups
+let cachedClassSet = null;
+
+/**
+ * Get a cached Set of all Bootstrap class names.
+ * @returns {Set<string>}
+ */
+function getBootstrapClassSet() {
+    if (!cachedClassSet) {
+        cachedClassSet = new Set(getAllBootstrapClasses());
+    }
+    return cachedClassSet;
+}
+
 /**
  * Create completion items from Bootstrap classes
  * @returns {vscode.CompletionItem[]}
@@ -74,9 +88,8 @@ class BootstrapHoverProvider {
         if (!range) return;
 
         const word = document.getText(range);
-        const allClasses = getAllBootstrapClasses();
 
-        if (allClasses.includes(word)) {
+        if (getBootstrapClassSet().has(word)) {
             const description = getClassDescription(word);
             const contents = new vscode.MarkdownString();
             contents.appendCodeblock(word, 'html');
