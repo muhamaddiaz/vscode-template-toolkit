@@ -2,7 +2,7 @@
     "name": "tt",
     "displayName": "Template Toolkit",
     "description": "VS Code support for Perl Template Toolkit + Formatter syntax",
-    "version": "0.1.1",
+    "version": "0.1.4",
     "publisher": "muhamaddiaz",
     "repository": {
         "type": "git",
@@ -12,6 +12,7 @@
     "engines": {
         "vscode": "^1.75.0"
     },
+    "activationEvents": [],
     "license": "MIT",
     "categories": [
         "Programming Languages",
@@ -29,27 +30,6 @@
         "theme": "light"
     },
     "contributes": {
-        "commands": [
-            {
-                "command": "tt.toggleComment",
-                "title": "Toggle Comment",
-                "category": "Template Toolkit"
-            }
-        ],
-        "keybindings": [
-            {
-                "command": "tt.toggleComment",
-                "key": "ctrl+/",
-                "mac": "cmd+/",
-                "when": "editorTextFocus && editorLangId == tt"
-            },
-            {
-                "command": "tt.toggleComment",
-                "key": "ctrl+shift+/",
-                "mac": "cmd+shift+/",
-                "when": "editorTextFocus && editorHasSelection && editorLangId == tt"
-            }
-        ],
         "languages": [
             {
                 "id": "tt",
@@ -108,6 +88,21 @@
                 "path": "./snippets/snippets.json"
             }
         ],
+        "keybindings": [
+            {
+                "command": "tt.toggleComment",
+                "key": "cmd+/",
+                "mac": "cmd+/",
+                "when": "editorTextFocus && editorLangId == tt"
+            },
+            {
+                "command": "tt.toggleComment",
+                "key": "ctrl+/",
+                "win": "ctrl+/",
+                "linux": "ctrl+/",
+                "when": "editorTextFocus && editorLangId == tt"
+            }
+        ],
         "configurationDefaults": {
             "emmet.includeLanguages": {
                 "tt": "html"
@@ -119,7 +114,7 @@
         }
     },
     "scripts": {
-        "build": "esbuild extension.js --bundle --platform=node --outfile=out/extension.js --external:vscode",
+        "build": "esbuild src/extension.js --bundle --platform=node --outfile=out/extension.js --external:vscode",
         "package": "npm run build && vsce package"
     },
     "dependencies": {
@@ -129,4 +124,3 @@
         "esbuild": "^0.27.4"
     }
 }
-
