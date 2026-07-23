@@ -2,7 +2,7 @@
     "name": "tt",
     "displayName": "Template Toolkit",
     "description": "VS Code support for Perl Template Toolkit + Formatter syntax",
-    "version": "0.1.4",
+    "version": "0.2.0",
     "publisher": "muhamaddiaz",
     "repository": {
         "type": "git",
@@ -143,6 +143,7 @@
     },
     "scripts": {
         "build": "esbuild src/extension.js --bundle --platform=node --outfile=out/extension.js --external:vscode",
+        "test": "node tests/run-tests.js",
         "package": "npm run build && npx @vscode/vsce package"
     },
     "dependencies": {

@@ -3,6 +3,19 @@ All notable changes to the "tt3" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## 0.2.0
+- **Go-to-definition** — `INCLUDE` / `PROCESS` / `WRAPPER` / `INSERT` template paths are now Ctrl-clickable links. Resolved against `tt.includePaths`, the current file's directory, then the workspace root
+- **Block-aware editing** — typing `[%` expands to `[% %]`, and completing a block opener such as `[% IF %]` or `[% FOREACH %]` auto-inserts a matching `[% END %]` (toggle with `tt.autoCloseTag` / `tt.autoInsertEndTag`)
+- **Folding** — collapse `IF` / `FOREACH` / `BLOCK` / `WRAPPER` / … blocks
+- **Diagnostics** — unclosed `[% IF %]` and stray `[% END %]` are flagged as errors (toggle with `tt.diagnostics.enabled`)
+- Fixed formatter over-indenting lines after a single-line block such as `[% IF x %]...[% END %]`
+
+## 0.1.4
+- Add GitHub Actions workflow to publish the extension to Open VSX
+
+## 0.1.3
+- Enhance Template Toolkit snippet descriptions
+
 ## 0.1.2
 - **Context-aware comment toggle** (`Cmd+/` / `Ctrl+/`) — automatically uses the correct comment style html, tt, js & css 
 

@@ -1,0 +1,161 @@
+// @ts-check
+'use strict';
+
+/**
+ * Standalone test runner for the Template Toolkit extension.
+ *
+ * The extension modules `require('vscode')`, which is only available inside the
+ * VS Code extension host. This runner stubs the small slice of the vscode API
+ * the pure logic depends on, so the formatter and language-feature providers
+ * can be exercised under plain Node (`npm test`).
+ */
+
+const Module = require('module');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+// ---------------------------------------------------------------------------
+// Minimal vscode stub
+// ---------------------------------------------------------------------------
+class Position { constructor(line, character) { this.line = line; this.character = character; } }
+class Range { constructor(start, end) { this.start = start; this.end = end; } }
+class Selection extends Range {}
+class FoldingRange { constructor(start, end, kind) { this.start = start; this.end = end; this.kind = kind; } }
+class Diagnostic { constructor(range, message, severity) { this.range = range; this.message = message; this.severity = severity; } }
+class DocumentLink { constructor(range, target) { this.range = range; this.target = target; } }
+
+const vscodeStub = {
+    Position, Range, Selection, FoldingRange, Diagnostic, DocumentLink,
+    FoldingRangeKind: { Region: 'region' },
+    DiagnosticSeverity: { Error: 0, Warning: 1 },
+    Uri: { file: (p) => ({ fsPath: p, toString: () => 'file://' + p }) },
+    workspace: {
+        getConfiguration: () => ({
+            get: (key, def) => (key === 'tabSize' ? 2 : key === 'insertSpaces' ? true : def),
+        }),
+        getWorkspaceFolder: () => null,
+    },
+};
+
+const origLoad = Module._load;
+Module._load = function (request) {
+    if (request === 'vscode') return vscodeStub;
+    return origLoad.apply(this, arguments);
+};
+
+// ---------------------------------------------------------------------------
+// Modules under test
+// ---------------------------------------------------------------------------
+const SRC = path.join(__dirname, '..', 'src');
+const { formatText } = require(path.join(SRC, 'formatter.js'));
+const { analyzeCompletion } = require(path.join(SRC, 'providers', 'block-editing.js'));
+const { computeBlockDiagnostics } = require(path.join(SRC, 'providers', 'diagnostics-provider.js'));
+const { TTFoldingProvider } = require(path.join(SRC, 'providers', 'folding-provider.js'));
+const { resolveTemplate } = require(path.join(SRC, 'providers', 'template-link-provider.js'));
+const { scanBlockDirectives } = require(path.join(SRC, 'tt-block-scan.js'));
+
+// ---------------------------------------------------------------------------
+// Tiny assertion harness
+// ---------------------------------------------------------------------------
+let pass = 0;
+let fail = 0;
+function eq(label, got, want) {
+    const ok = JSON.stringify(got) === JSON.stringify(want);
+    if (ok) {
+        pass++;
+        console.log('  ok   ' + label);
+    } else {
+        fail++;
+        console.log('  FAIL ' + label);
+        console.log('       got : ' + JSON.stringify(got));
+        console.log('       want: ' + JSON.stringify(want));
+    }
+}
+
+/** Build a fake TextDocument from a string. */
+function makeDoc(text, uriPath) {
+    const lines = text.split('\n');
+    return {
+        uri: { fsPath: uriPath || 'mem.tt', toString: () => 'file://' + (uriPath || 'mem.tt') },
+        getText: () => text,
+        get lineCount() { return lines.length; },
+        lineAt: (i) => ({ text: lines[i] }),
+        positionAt: (offset) => {
+            let o = 0;
+            for (let i = 0; i < lines.length; i++) {
+                const len = lines[i].length + 1;
+                if (offset < o + len) return new Position(i, offset - o);
+                o += len;
+            }
+            return new Position(Math.max(0, lines.length - 1), 0);
+        },
+    };
+}
+
+const norm = (s) => s.replace(/\r\n/g, '\n').replace(/\n+$/, '\n');
+
+// ---------------------------------------------------------------------------
+// Suites
+// ---------------------------------------------------------------------------
+console.log('formatter (golden fixture)');
+{
+    const input = fs.readFileSync(path.join(__dirname, 'test.tt'), 'utf8');
+    const expected = fs.readFileSync(path.join(__dirname, 'test-expected.tt'), 'utf8');
+    eq('format(test.tt) === test-expected.tt', norm(formatText(input, { uri: {} })), norm(expected));
+    eq('idempotent: format(test-expected.tt) === itself',
+        norm(formatText(expected, { uri: {} })), norm(expected));
+}
+
+console.log('block-editing (analyzeCompletion)');
+{
+    eq('pad empty tag', analyzeCompletion('[%]', 2, '%'), { action: 'pad' });
+    eq('auto-END on "%" for IF', analyzeCompletion('[% IF x %]', 9, '%'), { action: 'end', tagEnd: 10 });
+    const t = '[% FOREACH i %]';
+    eq('auto-END on "]" for FOREACH', analyzeCompletion(t, t.length, ']'), { action: 'end', tagEnd: t.length });
+    eq('no END for non-block SET', analyzeCompletion('[% SET x %]', 10, '%'), { action: 'none' });
+    eq('no duplicate END when one follows', analyzeCompletion('[% IF x %][% END %]', 9, '%'), { action: 'none' });
+    eq('lowercase "if" variable => no END', analyzeCompletion('[% if x %]', 9, '%'), { action: 'none' });
+}
+
+console.log('diagnostics (computeBlockDiagnostics)');
+{
+    eq('unclosed IF => 1 error', computeBlockDiagnostics(makeDoc('[% IF a %]\n hi')).length, 1);
+    eq('stray END => 1 error', computeBlockDiagnostics(makeDoc('hi[% END %]')).length, 1);
+    eq('balanced IF/ELSE/END => 0', computeBlockDiagnostics(makeDoc('[% IF a %]x[% ELSE %]y[% END %]')).length, 0);
+    eq('END inside a string => 0', computeBlockDiagnostics(makeDoc("[% SET x = 'END' %]\n[% IF a %][% END %]")).length, 0);
+    eq('comment tag ignored => 0', computeBlockDiagnostics(makeDoc('[%# IF this were real END %]')).length, 0);
+    eq('lowercase "for" variable => 0', computeBlockDiagnostics(makeDoc('[% for %]')).length, 0);
+    eq('CamelCase ENDpoint => 0', computeBlockDiagnostics(makeDoc('[% ENDpoint %]')).length, 0);
+    eq('inline FOREACH;...;END balanced => 0', computeBlockDiagnostics(makeDoc('[% FOREACH x IN list; y; END %]')).length, 0);
+}
+
+console.log('folding (TTFoldingProvider)');
+{
+    const fp = new TTFoldingProvider();
+    const r = (t) => fp.provideFoldingRanges(makeDoc(t)).map((x) => [x.start, x.end]).sort();
+    eq('FOREACH..END', r('[% FOREACH i %]\n b\n[% END %]\nc'), [[0, 2]]);
+    eq('one-line block => no fold', r('[% IF x %]hi[% END %]\nn'), []);
+    eq('nested', r('[% IF a %]\n [% FOREACH i %]\n  x\n [% END %]\n[% END %]'), [[0, 4], [1, 3]]);
+    eq('chained END][IF paired', r('[% IF a %]\nx\n[% END %][% FOREACH i %]\ny\n[% END %]'), [[0, 2], [2, 4]]);
+}
+
+console.log('scanner (scanBlockDirectives)');
+{
+    eq('orders close before open', scanBlockDirectives('[% END %][% IF %]').map((h) => h.kind), ['close', 'open']);
+}
+
+console.log('template links (resolveTemplate)');
+{
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ttlink-'));
+    fs.writeFileSync(path.join(tmp, 'header.tt'), 'x');
+    const doc = { uri: { fsPath: path.join(tmp, 'page.tt') } };
+    eq('resolves sibling template', !!resolveTemplate(doc, 'header.tt'), true);
+    eq('unresolved returns null', resolveTemplate(doc, 'nope.tt'), null);
+    eq('dynamic ($var) returns null', resolveTemplate(doc, '$var'), null);
+    fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+// ---------------------------------------------------------------------------
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

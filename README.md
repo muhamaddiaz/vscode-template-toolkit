@@ -12,6 +12,23 @@ Converted from [TextMate Template Toolkit Bundle](https://github.com/textmate/pe
 - TT3
 - TT2
 
+### Language features:
+- **Go-to-definition** — Ctrl-click a template path in `[% INCLUDE %]`, `[% PROCESS %]`, `[% WRAPPER %]`, or `[% INSERT %]` to open it
+- **Block-aware editing** — `[%` expands to `[% %]`, and block openers (`[% IF %]`, `[% FOREACH %]`, …) auto-insert a matching `[% END %]`
+- **Folding** — collapse `IF` / `FOREACH` / `BLOCK` / `WRAPPER` / … blocks
+- **Diagnostics** — unclosed `[% IF %]` and stray `[% END %]` are highlighted as errors
+- **Formatting** — Format Document / Selection with TT-aware block indentation, plus format-on-save and format-on-paste
+- **Bootstrap 5 IntelliSense** — class completions and hover docs inside `class="..."`
+- **Context-aware comment toggle** (`Ctrl+/` / `Cmd+/`)
+
+### Settings:
+| Setting | Default | Description |
+| --- | --- | --- |
+| `tt.includePaths` | `[]` | Directories searched when resolving template references for go-to-definition |
+| `tt.autoCloseTag` | `true` | Expand `[%` into `[% %]` with the cursor centered |
+| `tt.autoInsertEndTag` | `true` | Auto-insert `[% END %]` after a block directive |
+| `tt.diagnostics.enabled` | `true` | Report unbalanced block directives as errors |
+
 ### Snippets:
 - BLOCK
 - CALL
@@ -33,6 +50,19 @@ Converted from [TextMate Template Toolkit Bundle](https://github.com/textmate/pe
 - WRAPPER
 
 ## Release Notes
+
+### 0.2.0
+- **Go-to-definition** for `INCLUDE` / `PROCESS` / `WRAPPER` / `INSERT` template paths (Ctrl-click), resolved via `tt.includePaths` + the current file's directory
+- **Block-aware editing** — `[%` → `[% %]` and auto-inserted `[% END %]` after block openers (`tt.autoCloseTag` / `tt.autoInsertEndTag`)
+- **Folding** for `IF` / `FOREACH` / `BLOCK` / `WRAPPER` / … blocks
+- **Diagnostics** for unclosed `[% IF %]` and stray `[% END %]` (`tt.diagnostics.enabled`)
+- Fixed formatter over-indenting lines after a single-line `[% IF x %]...[% END %]` block
+
+### 0.1.4
+- Add GitHub Actions workflow to publish the extension to Open VSX
+
+### 0.1.3
+- Enhance Template Toolkit snippet descriptions
 
 ### 0.1.2
 - **Context-aware comment toggle** (`Cmd+/` / `Ctrl+/`) — automatically uses the correct comment style html, tt, js & css 

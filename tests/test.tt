@@ -1,0 +1,44 @@
+[%# Version 0.5 %]
+[% page_name = "Audit Committee" %]
+[% INCLUDE include_header.tt %]
+<div class="page-submenu submenu-governance section-audit-committee subpage-bottom-decor subpage-top-decor sub-text">
+  <div class="container">
+    <h4><strong>[% IF global.is_en %]Audit Committee[% ELSE %]Komite Audit[% END %]</strong></h4>
+    <p>[% IF global.is_en %]In accordance with IDX Regulation No. Kep-0001/BEI/01-2014, dated 20 January 2014 and OJK Regulation No. 55/ POJK.04/2015, the Board of Commissioners of the Company established an Audit Committee.[% ELSE %]Sesuai Peraturan BEI No. Kep-0001/BEI/01-2014 tanggal 20 Januari 2014 dan Peraturan OJK No. 55/ POJK.04/2015, Dewan Komisaris Perseroan membentuk Komite Audit.[% END %]</p>
+    <p>[% IF global.is_en %]During the year, the Board of Commissioners approved with effect from 21 March 2022, Mr Friso Palilingan be appointed as a member of the Audit Committee of the Company upon the completion of the second term of office of Mr Nurharyanto and with effect from 28 May 2022, Mrs Alissa Qotrunnada Munawaroh Wahid be appointed as the Chairperson of the Audit Committee of the Company upon the completion of the term of office of Mr Irwan Bunyamin Afiff as Chairperson of the Audit Committee. Hence, with effect from 28 May 2022, the composition of the Audit Committee of the Company are as follows:[% ELSE %]Selama tahun berjalan, Dewan Komisaris menyetujui efektif sejak 21 Maret 2022, Bapak Friso Palilingan diangkat sebagai anggota Komite Audit Perusahaan setelah selesainya masa jabatan kedua Bapak Nurharyanto dan efektif mulai 28 Mei 2022 , Ibu Alissa Qotrunnada Munawaroh Wahid diangkat sebagai Ketua Komite Audit Perseroan setelah selesai masa jabatan Bapak Irwan Bunyamin Afiff sebagai Ketua Komite Audit. Dengan demikian, terhitung mulai tanggal 28 Mei 2022, susunan Komite Audit Perseroan adalah sebagai berikut:[% END %]</p>
+        <table>
+          <tr>
+        <td>[% IF global.is_en %]Chairman[% ELSE %]Ketua[% END %]</td>
+            <td>Alissa Qotrunnada Munawaroh Wahid</td>
+          </tr>
+          <tr>
+        <td>[% IF global.is_en %]Member[% ELSE %]Anggota[% END %]</td>
+            <td>Retno Dwi Andani</td>
+          </tr>
+          <tr>
+        <td>[% IF global.is_en %]Member[% ELSE %]Anggota[% END %]</td>
+            <td>Friso Palilingan</td>
+          </tr>
+        </table>
+
+        <div class="box-download">
+          <div class="row">
+            <div class="col-lg-3 col-md-3 col-sm-12">
+              <img class="img-download" src="/assets/img/img-audit-committee.png">
+            </div>
+            <div class="col-lg-9 col-md-9 col-sm-12">
+          <h4><strong>[% IF global.is_en %]Charter of the Audit Committee[% ELSE %]Piagam Komite Audit[% END %]</strong></h4>
+          <p><img src="/assets/img/icon_pdf.svg" class="img-pdf"><a href="/misc/Audit-Committee-Charter.pdf" target="_blank">[% IF global.is_en %]Download[% ELSE %]Unduh[% END %]</a></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    [% INCLUDE include_footer.tt %]
+
+<div class="report-links">
+<a href="[% IF ir.user_agent.is_search_engine_swishe %][% ar.url_link_raw %][% ELSE %][% ar.url_link %][% END %]" target="_blank" class="arrow-link">
+			<img class="img-fluid arrow-link-img" src="/assets_new/images/arrow-right-green.png" title="arrow-right" alt="arrow-right">
+				<span class="ms-1">Annual Report</span>
+	</a>
+</div>
