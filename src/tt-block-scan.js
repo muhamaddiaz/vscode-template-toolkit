@@ -98,14 +98,14 @@ function scanTagStatements(text, start, end, out) {
 }
 
 /**
- * Scan the full text for block directives in source order.
+ * Walk every TT tag in the text, invoking `callback` with the offsets of each
+ * tag's inner content and whether it is a comment tag. String-aware: quoted
+ * content (including an embedded "%]") does not end the tag.
  *
  * @param {string} text
- * @returns {DirectiveHit[]}
+ * @param {(innerStart: number, innerEnd: number, isComment: boolean) => void} callback
  */
-function scanBlockDirectives(text) {
-    /** @type {DirectiveHit[]} */
-    const out = [];
+function forEachTag(text, callback) {
     const n = text.length;
     let i = 0;
 
@@ -132,18 +132,32 @@ function scanBlockDirectives(text) {
             }
             if (end === -1) break; // unterminated tag
 
-            if (!isComment) {
-                scanTagStatements(text, i + 2, end - 2, out);
-            }
+            callback(i + 2, end - 2, isComment);
             i = end;
             continue;
         }
         i++;
     }
+}
 
+/**
+ * Scan the full text for block directives in source order.
+ *
+ * @param {string} text
+ * @returns {DirectiveHit[]}
+ */
+function scanBlockDirectives(text) {
+    /** @type {DirectiveHit[]} */
+    const out = [];
+    forEachTag(text, (innerStart, innerEnd, isComment) => {
+        if (!isComment) {
+            scanTagStatements(text, innerStart, innerEnd, out);
+        }
+    });
     return out;
 }
 
 module.exports = {
+    forEachTag,
     scanBlockDirectives,
 };

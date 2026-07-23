@@ -1,4 +1,3 @@
-// @ts-check
 'use strict';
 
 /**
@@ -54,6 +53,9 @@ const { computeBlockDiagnostics } = require(path.join(SRC, 'providers', 'diagnos
 const { TTFoldingProvider } = require(path.join(SRC, 'providers', 'folding-provider.js'));
 const { resolveTemplate } = require(path.join(SRC, 'providers', 'template-link-provider.js'));
 const { scanBlockDirectives } = require(path.join(SRC, 'tt-block-scan.js'));
+const { completionContext } = require(path.join(SRC, 'providers', 'tt-language-provider.js'));
+const { scanSymbols } = require(path.join(SRC, 'tt-symbols.js'));
+const { inSymbolContext } = require(path.join(SRC, 'providers', 'tt-symbol-provider.js'));
 
 // ---------------------------------------------------------------------------
 // Tiny assertion harness
@@ -143,6 +145,41 @@ console.log('folding (TTFoldingProvider)');
 console.log('scanner (scanBlockDirectives)');
 {
     eq('orders close before open', scanBlockDirectives('[% END %][% IF %]').map((h) => h.kind), ['close', 'open']);
+}
+
+console.log('TT IntelliSense (completionContext)');
+{
+    eq('directive at tag start', completionContext('[% IF'), 'directive');
+    eq('directive after ";"', completionContext('[% SET x = 1; FOR'), 'directive');
+    eq('vmethod after "value."', completionContext('[% foo.'), 'vmethod');
+    eq('vmethod after "value.par"', completionContext('[% items.si'), 'vmethod');
+    eq('vmethod after ")" access', completionContext('[% foo(1).'), 'vmethod');
+    eq('mid-expression => null', completionContext('[% x = 1 + '), null);
+    eq('outside a tag => null', completionContext('<div>foo'), null);
+    eq('after tag close => null', completionContext('[% x %] '), null);
+}
+
+console.log('symbols (scanSymbols)');
+{
+    const src = "[% BLOCK header %]hi[% END %]\n[% MACRO greet(n) BLOCK %][% n %][% END %]\n[% SET title = 'x' %]\n[% FOREACH item IN list %][% item %][% END %]\n[% count = 0 %]";
+    const s = scanSymbols(src);
+    eq('finds BLOCK name', s.blocks.map((b) => b.name), ['header']);
+    eq('finds MACRO name', s.macros.map((m) => m.name), ['greet']);
+    eq('finds variables (SET/=/FOREACH)', s.variables.map((v) => v.name).sort(), ['count', 'item', 'title']);
+    // BLOCK index points at the name
+    eq('BLOCK index anchors on name', src.slice(s.blocks[0].index, s.blocks[0].index + 6), 'header');
+    // string content and comments are ignored
+    eq('ignores defs in strings', scanSymbols("[% x = 'BLOCK nope' %]").blocks.length, 0);
+    eq('ignores comment defs', scanSymbols('[%# BLOCK nope %]').blocks.length, 0);
+    // "==" is not an assignment
+    eq('== is not an assignment', scanSymbols('[% IF a == b %]').variables.length, 0);
+}
+
+console.log('symbol context (inSymbolContext)');
+{
+    eq('inside tag => true', inSymbolContext('[% hea'), true);
+    eq('after "." => false', inSymbolContext('[% foo.'), false);
+    eq('outside tag => false', inSymbolContext('<div>'), false);
 }
 
 console.log('template links (resolveTemplate)');

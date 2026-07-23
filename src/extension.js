@@ -12,6 +12,8 @@ const { registerTemplateLinks } = require('./providers/template-link-provider');
 const { registerFolding } = require('./providers/folding-provider');
 const { registerDiagnostics } = require('./providers/diagnostics-provider');
 const { registerBlockEditing } = require('./providers/block-editing');
+const { registerTTLanguage } = require('./providers/tt-language-provider');
+const { registerTTSymbols } = require('./providers/tt-symbol-provider');
 
 /**
  * @param {vscode.ExtensionContext} context
@@ -65,6 +67,12 @@ function activate(context) {
 
     // Block-aware editing: pad [% %] and auto-insert [% END %]
     registerBlockEditing(context);
+
+    // TT directive + virtual-method IntelliSense (completion + hover)
+    registerTTLanguage(context);
+
+    // In-file BLOCK/MACRO/variable completion + go-to-definition
+    registerTTSymbols(context);
 }
 
 function deactivate() {}
