@@ -14,6 +14,7 @@ const { registerDiagnostics } = require('./providers/diagnostics-provider');
 const { registerBlockEditing } = require('./providers/block-editing');
 const { registerTTLanguage } = require('./providers/tt-language-provider');
 const { registerTTSymbols } = require('./providers/tt-symbol-provider');
+const { registerHtmlTagEditing } = require('./providers/html-tag-editing');
 
 /**
  * @param {vscode.ExtensionContext} context
@@ -73,6 +74,9 @@ function activate(context) {
 
     // In-file BLOCK/MACRO/variable completion + go-to-definition
     registerTTSymbols(context);
+
+    // HTML tag auto-close (e.g. typing "<div>" inserts "</div>")
+    registerHtmlTagEditing(context);
 }
 
 function deactivate() {}

@@ -56,6 +56,8 @@ const { scanBlockDirectives } = require(path.join(SRC, 'tt-block-scan.js'));
 const { completionContext } = require(path.join(SRC, 'providers', 'tt-language-provider.js'));
 const { scanSymbols, documentSymbols } = require(path.join(SRC, 'tt-symbols.js'));
 const { inSymbolContext } = require(path.join(SRC, 'providers', 'tt-symbol-provider.js'));
+const { scanHtmlTags, htmlFoldPairs } = require(path.join(SRC, 'html-scan.js'));
+const { autoCloseTag } = require(path.join(SRC, 'providers', 'html-tag-editing.js'));
 
 // ---------------------------------------------------------------------------
 // Tiny assertion harness
@@ -196,6 +198,40 @@ console.log('symbol context (inSymbolContext)');
     eq('inside tag => true', inSymbolContext('[% hea'), true);
     eq('after "." => false', inSymbolContext('[% foo.'), false);
     eq('outside tag => false', inSymbolContext('<div>'), false);
+}
+
+console.log('HTML tags (scanHtmlTags / htmlFoldPairs)');
+{
+    eq('open/close pairs',
+        scanHtmlTags('<div><span></span></div>').map((h) => h.kind + ':' + h.tag),
+        ['open:div', 'open:span', 'close:span', 'close:div']);
+    eq('void element has no open tag', scanHtmlTags('<br><img src="x">').length, 0);
+    eq('self-closing has no open tag', scanHtmlTags('<img src="x" />').length, 0);
+    eq('">" inside TT tag ignored', scanHtmlTags('[% IF a > b %]<div>').map((h) => h.tag), ['div']);
+    eq('">" inside attribute string ignored', scanHtmlTags('<a title="x > y">').map((h) => h.kind), ['open']);
+    eq('comment ignored', scanHtmlTags('<!-- <div> --><p>').map((h) => h.tag), ['p']);
+    // fold pairs
+    const pairs = htmlFoldPairs('<div>\n <span>\n  x\n </span>\n</div>');
+    eq('fold pairs count', pairs.length, 2);
+}
+
+console.log('HTML auto-close (autoCloseTag)');
+{
+    // text already includes the typed ">"
+    const t1 = '<div>';
+    eq('auto-close div', autoCloseTag(t1, t1.length), { tag: 'div' });
+    const t2 = '<img>';
+    eq('no close for void img', autoCloseTag(t2, t2.length), null);
+    const t3 = '<br/>';
+    eq('no close for self-closing', autoCloseTag(t3, t3.length), null);
+    const t4 = '</div>';
+    eq('no close for closing tag', autoCloseTag(t4, t4.length), null);
+    const t5 = '[% IF a > b %]';
+    eq('no close inside TT tag', autoCloseTag(t5, t5.indexOf('>') + 1), null);
+    const t6 = '<div></div>';
+    eq('no duplicate when close follows', autoCloseTag(t6, '<div>'.length), null);
+    const t7 = '<my-component>';
+    eq('custom element closes', autoCloseTag(t7, t7.length), { tag: 'my-component' });
 }
 
 console.log('template links (resolveTemplate)');

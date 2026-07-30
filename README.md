@@ -18,7 +18,8 @@ Converted from [TextMate Template Toolkit Bundle](https://github.com/textmate/pe
 - **Outline** — `BLOCK` / `MACRO` definitions in the Outline view, breadcrumbs, and `Ctrl+Shift+O`
 - **Go-to-definition** — Ctrl-click a template path in `[% INCLUDE %]`, `[% PROCESS %]`, `[% WRAPPER %]`, or `[% INSERT %]` to open it
 - **Block-aware editing** — `[%` expands to `[% %]`, and block openers (`[% IF %]`, `[% FOREACH %]`, …) auto-insert a matching `[% END %]`
-- **Folding** — collapse `IF` / `FOREACH` / `BLOCK` / `WRAPPER` / … blocks
+- **Folding** — collapse `IF` / `FOREACH` / `BLOCK` / `WRAPPER` / … blocks **and HTML elements**
+- **HTML tag auto-close** — finishing an open tag (`<div>`) inserts a matching `</div>`
 - **Diagnostics** — unclosed `[% IF %]` and stray `[% END %]` are highlighted as errors
 - **Formatting** — Format Document / Selection with TT-aware block indentation, plus format-on-save and format-on-paste
 - **Bootstrap 5 IntelliSense** — class completions and hover docs inside `class="..."`
@@ -30,6 +31,7 @@ Converted from [TextMate Template Toolkit Bundle](https://github.com/textmate/pe
 | `tt.includePaths` | `[]` | Directories searched when resolving template references for go-to-definition |
 | `tt.autoCloseTag` | `true` | Expand `[%` into `[% %]` with the cursor centered |
 | `tt.autoInsertEndTag` | `true` | Auto-insert `[% END %]` after a block directive |
+| `tt.autoCloseHtmlTag` | `true` | Auto-insert a closing HTML tag (e.g. `</div>`) |
 | `tt.diagnostics.enabled` | `true` | Report unbalanced block directives as errors |
 
 ### Snippets:
@@ -53,6 +55,10 @@ Converted from [TextMate Template Toolkit Bundle](https://github.com/textmate/pe
 - WRAPPER
 
 ## Release Notes
+
+### 0.3.1
+- **Collapsible HTML** — HTML elements now fold, not just TT blocks
+- **HTML tag auto-close** — finishing `<div>` inserts `</div>` (TT- and void-aware)
 
 ### 0.3.0
 - **IntelliSense** — completion + hover for TT directives and virtual methods

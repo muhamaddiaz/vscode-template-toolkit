@@ -2,7 +2,7 @@
     "name": "tt",
     "displayName": "Template Toolkit",
     "description": "VS Code support for Perl Template Toolkit + Formatter syntax",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "publisher": "muhamaddiaz",
     "repository": {
         "type": "git",
@@ -132,6 +132,11 @@
                     "type": "boolean",
                     "default": true,
                     "markdownDescription": "Automatically insert a matching `[% END %]` after completing a block directive such as `[% IF %]` or `[% FOREACH %]`."
+                },
+                "tt.autoCloseHtmlTag": {
+                    "type": "boolean",
+                    "default": true,
+                    "markdownDescription": "Automatically insert a matching closing tag (e.g. `</div>`) when you finish typing an HTML open tag."
                 },
                 "tt.diagnostics.enabled": {
                     "type": "boolean",

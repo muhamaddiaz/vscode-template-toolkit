@@ -3,6 +3,10 @@ All notable changes to the "tt3" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## 0.3.1
+- **Collapsible HTML** — HTML elements now fold (in addition to TT block directives)
+- **HTML tag auto-close** — finishing an HTML open tag (e.g. `<div>`) inserts a matching `</div>`, skipping void and self-closing tags and ignoring `>` inside TT tags or attribute strings (toggle with `tt.autoCloseHtmlTag`)
+
 ## 0.3.0
 - **IntelliSense** — completion and hover for TT directives (`IF`, `FOREACH`, `WRAPPER`, `MACRO`, `TRY`, …) and virtual methods (`.keys`, `.size`, `.sort`, `.join`, `.first`, `.match`, `.upper`, …)
 - **In-file symbols** — completion and go-to-definition (F12 / Ctrl-click) for the `BLOCK` and `MACRO` names and variables defined in the current file
