@@ -3,6 +3,9 @@ All notable changes to the "tt3" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## 0.4.0
+- **Embedded HTML / CSS / JS IntelliSense** — completion and hover from VS Code's built-in HTML and CSS language services now work inside `.tt` files (tag/attribute completion, CSS properties and color pickers, `<script>` JS). TT tags are masked out so template code is not treated as HTML. Toggle with `tt.htmlSupport`.
+
 ## 0.3.1
 - **Collapsible HTML** — HTML elements now fold (in addition to TT block directives)
 - **HTML tag auto-close** — finishing an HTML open tag (e.g. `<div>`) inserts a matching `</div>`, skipping void and self-closing tags and ignoring `>` inside TT tags or attribute strings (toggle with `tt.autoCloseHtmlTag`)

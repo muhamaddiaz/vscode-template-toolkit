@@ -23,9 +23,10 @@ class Selection extends Range {}
 class FoldingRange { constructor(start, end, kind) { this.start = start; this.end = end; this.kind = kind; } }
 class Diagnostic { constructor(range, message, severity) { this.range = range; this.message = message; this.severity = severity; } }
 class DocumentLink { constructor(range, target) { this.range = range; this.target = target; } }
+class EventEmitter { constructor() { this.event = () => ({ dispose() {} }); } fire() {} dispose() {} }
 
 const vscodeStub = {
-    Position, Range, Selection, FoldingRange, Diagnostic, DocumentLink,
+    Position, Range, Selection, FoldingRange, Diagnostic, DocumentLink, EventEmitter,
     FoldingRangeKind: { Region: 'region' },
     DiagnosticSeverity: { Error: 0, Warning: 1 },
     Uri: { file: (p) => ({ fsPath: p, toString: () => 'file://' + p }) },
@@ -58,6 +59,7 @@ const { scanSymbols, documentSymbols } = require(path.join(SRC, 'tt-symbols.js')
 const { inSymbolContext } = require(path.join(SRC, 'providers', 'tt-symbol-provider.js'));
 const { scanHtmlTags, htmlFoldPairs } = require(path.join(SRC, 'html-scan.js'));
 const { autoCloseTag } = require(path.join(SRC, 'providers', 'html-tag-editing.js'));
+const { maskTTTags } = require(path.join(SRC, 'providers', 'embedded-language-provider.js'));
 
 // ---------------------------------------------------------------------------
 // Tiny assertion harness
@@ -232,6 +234,25 @@ console.log('HTML auto-close (autoCloseTag)');
     eq('no duplicate when close follows', autoCloseTag(t6, '<div>'.length), null);
     const t7 = '<my-component>';
     eq('custom element closes', autoCloseTag(t7, t7.length), { tag: 'my-component' });
+}
+
+console.log('embedded HTML view (maskTTTags)');
+{
+    eq('masks TT inside attribute, preserves length',
+        maskTTTags('<div class="[% cls %]">'),
+        '<div class="         ">');
+    eq('same length as input', maskTTTags('[% x %]<p>').length, '[% x %]<p>'.length);
+    {
+        const src = '[% IF a\n b %]\n<div>';
+        const masked = maskTTTags(src);
+        eq('multiline: length preserved', masked.length, src.length);
+        eq('multiline: newline positions preserved',
+            [...masked].map((c, i) => (c === '\n' ? i : -1)).filter((i) => i >= 0),
+            [...src].map((c, i) => (c === '\n' ? i : -1)).filter((i) => i >= 0));
+        eq('multiline: no TT delimiters remain', /\[%|%\]/.test(masked), false);
+        eq('multiline: HTML preserved', masked.endsWith('<div>'), true);
+    }
+    eq('leaves plain HTML untouched', maskTTTags('<div><span></span></div>'), '<div><span></span></div>');
 }
 
 console.log('template links (resolveTemplate)');

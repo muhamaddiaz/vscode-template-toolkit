@@ -13,6 +13,7 @@ Converted from [TextMate Template Toolkit Bundle](https://github.com/textmate/pe
 - TT2
 
 ### Language features:
+- **HTML / CSS / JS IntelliSense** — VS Code's built-in HTML and CSS completion, hover, and color pickers work inside `.tt` files (TT tags are masked out)
 - **IntelliSense** — completion + hover for TT directives and virtual methods (`.keys`, `.size`, `.sort`, `.join`, …)
 - **In-file symbols** — completion and go-to-definition for `BLOCK` / `MACRO` names and variables defined in the file
 - **Outline** — `BLOCK` / `MACRO` definitions in the Outline view, breadcrumbs, and `Ctrl+Shift+O`
@@ -32,6 +33,7 @@ Converted from [TextMate Template Toolkit Bundle](https://github.com/textmate/pe
 | `tt.autoCloseTag` | `true` | Expand `[%` into `[% %]` with the cursor centered |
 | `tt.autoInsertEndTag` | `true` | Auto-insert `[% END %]` after a block directive |
 | `tt.autoCloseHtmlTag` | `true` | Auto-insert a closing HTML tag (e.g. `</div>`) |
+| `tt.htmlSupport` | `true` | HTML/CSS/JS IntelliSense inside `.tt` (delegated to built-in services) |
 | `tt.diagnostics.enabled` | `true` | Report unbalanced block directives as errors |
 
 ### Snippets:
@@ -55,6 +57,9 @@ Converted from [TextMate Template Toolkit Bundle](https://github.com/textmate/pe
 - WRAPPER
 
 ## Release Notes
+
+### 0.4.0
+- **Embedded HTML / CSS / JS IntelliSense** inside `.tt` files, delegated to VS Code's built-in language services (`tt.htmlSupport`)
 
 ### 0.3.1
 - **Collapsible HTML** — HTML elements now fold, not just TT blocks

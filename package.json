@@ -2,7 +2,7 @@
     "name": "tt",
     "displayName": "Template Toolkit",
     "description": "VS Code support for Perl Template Toolkit + Formatter syntax",
-    "version": "0.3.1",
+    "version": "0.4.0",
     "publisher": "muhamaddiaz",
     "repository": {
         "type": "git",
@@ -137,6 +137,11 @@
                     "type": "boolean",
                     "default": true,
                     "markdownDescription": "Automatically insert a matching closing tag (e.g. `</div>`) when you finish typing an HTML open tag."
+                },
+                "tt.htmlSupport": {
+                    "type": "boolean",
+                    "default": true,
+                    "markdownDescription": "Provide HTML, CSS and JavaScript IntelliSense (completion and hover) in `.tt` files by delegating to VS Code's built-in language services. TT tags are masked out so template code is not treated as HTML."
                 },
                 "tt.diagnostics.enabled": {
                     "type": "boolean",

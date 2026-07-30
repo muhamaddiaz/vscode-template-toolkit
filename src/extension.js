@@ -15,6 +15,7 @@ const { registerBlockEditing } = require('./providers/block-editing');
 const { registerTTLanguage } = require('./providers/tt-language-provider');
 const { registerTTSymbols } = require('./providers/tt-symbol-provider');
 const { registerHtmlTagEditing } = require('./providers/html-tag-editing');
+const { registerEmbeddedLanguages } = require('./providers/embedded-language-provider');
 
 /**
  * @param {vscode.ExtensionContext} context
@@ -77,6 +78,9 @@ function activate(context) {
 
     // HTML tag auto-close (e.g. typing "<div>" inserts "</div>")
     registerHtmlTagEditing(context);
+
+    // Embedded HTML/CSS/JS IntelliSense (delegated to built-in language services)
+    registerEmbeddedLanguages(context);
 }
 
 function deactivate() {}
