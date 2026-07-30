@@ -2,7 +2,7 @@
     "name": "tt",
     "displayName": "Template Toolkit",
     "description": "VS Code support for Perl Template Toolkit + Formatter syntax",
-    "version": "0.4.1",
+    "version": "0.5.0",
     "publisher": "muhamaddiaz",
     "repository": {
         "type": "git",
@@ -142,6 +142,29 @@
                     "type": "boolean",
                     "default": true,
                     "markdownDescription": "Provide HTML, CSS and JavaScript IntelliSense (completion and hover) in `.tt` files by delegating to VS Code's built-in language services. TT tags are masked out so template code is not treated as HTML."
+                },
+                "tt.wrapAttributes": {
+                    "type": "string",
+                    "enum": [
+                        "auto",
+                        "preserve",
+                        "preserve-aligned",
+                        "force",
+                        "force-aligned",
+                        "force-expand-multiline",
+                        "aligned-multiple"
+                    ],
+                    "default": "force-expand-multiline",
+                    "markdownEnumDescriptions": [
+                        "Wrap only when the line is too long (unreliable with inline TT, whose real length is hidden during formatting).",
+                        "Keep attributes exactly as the author wrote them.",
+                        "Keep as authored, but align wrapped attributes.",
+                        "Put every attribute on its own line when a tag has more than one.",
+                        "Like `force`, with attributes aligned to the first.",
+                        "Every attribute on its own line, with the closing `>` on its own line too.",
+                        "Wrap only when there are multiple attributes, aligned."
+                    ],
+                    "markdownDescription": "How the formatter lays out HTML tag attributes (js-beautify `wrap_attributes`). Inline TT tags are preserved inside attribute values in every mode."
                 },
                 "tt.diagnostics.enabled": {
                     "type": "boolean",

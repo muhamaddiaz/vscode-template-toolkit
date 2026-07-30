@@ -24,11 +24,20 @@
     <div class="box-download">
       <div class="row">
         <div class="col-lg-3 col-md-3 col-sm-12">
-          <img class="img-download" src="/assets/img/img-audit-committee.png">
+          <img
+            class="img-download"
+            src="/assets/img/img-audit-committee.png"
+          >
         </div>
         <div class="col-lg-9 col-md-9 col-sm-12">
           <h4><strong>[% IF global.is_en %]Charter of the Audit Committee[% ELSE %]Piagam Komite Audit[% END %]</strong></h4>
-          <p><img src="/assets/img/icon_pdf.svg" class="img-pdf"><a href="/misc/Audit-Committee-Charter.pdf" target="_blank">[% IF global.is_en %]Download[% ELSE %]Unduh[% END %]</a></p>
+          <p><img
+              src="/assets/img/icon_pdf.svg"
+              class="img-pdf"
+            ><a
+              href="/misc/Audit-Committee-Charter.pdf"
+              target="_blank"
+            >[% IF global.is_en %]Download[% ELSE %]Unduh[% END %]</a></p>
         </div>
       </div>
     </div>
@@ -37,8 +46,17 @@
 [% INCLUDE include_footer.tt %]
 
 <div class="report-links">
-  <a href="[% IF ir.user_agent.is_search_engine_swishe %][% ar.url_link_raw %][% ELSE %][% ar.url_link %][% END %]" target="_blank" class="arrow-link">
-    <img class="img-fluid arrow-link-img" src="/assets_new/images/arrow-right-green.png" title="arrow-right" alt="arrow-right">
+  <a
+    href="[% IF ir.user_agent.is_search_engine_swishe %][% ar.url_link_raw %][% ELSE %][% ar.url_link %][% END %]"
+    target="_blank"
+    class="arrow-link"
+  >
+    <img
+      class="img-fluid arrow-link-img"
+      src="/assets_new/images/arrow-right-green.png"
+      title="arrow-right"
+      alt="arrow-right"
+    >
     <span class="ms-1">Annual Report</span>
   </a>
 </div>

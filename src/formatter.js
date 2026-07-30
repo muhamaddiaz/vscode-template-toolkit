@@ -274,7 +274,7 @@ function isPureTTData(text) {
 /**
  * Default options for js-beautify HTML formatting
  */
-function getBeautifyOptions(indentSize, useSpaces) {
+function getBeautifyOptions(indentSize, useSpaces, wrapAttributes) {
     return {
         indent_size: indentSize,
         indent_char: useSpaces ? ' ' : '\t',
@@ -283,9 +283,23 @@ function getBeautifyOptions(indentSize, useSpaces) {
         wrap_line_length: 0,
         end_with_newline: true,
         extra_liners: [],
-        wrap_attributes: 'auto',
+        wrap_attributes: wrapAttributes || 'auto',
         unformatted: [],
     };
+}
+
+/**
+ * Read the configured HTML attribute wrapping mode for a document.
+ *
+ * @param {vscode.TextDocument} doc
+ * @returns {string}
+ */
+function getWrapAttributes(doc) {
+    return /** @type {string} */ (
+        vscode.workspace
+            .getConfiguration('tt', doc.uri)
+            .get('wrapAttributes', 'force-expand-multiline')
+    );
 }
 
 /**
@@ -303,12 +317,13 @@ function getBeautifyOptions(indentSize, useSpaces) {
  */
 function formatHTMLPlusTT(text, doc, indentStr) {
     const { indentSize, useSpaces } = getEditorConfig(doc);
+    const wrapAttributes = getWrapAttributes(doc);
 
     // Stage 1: Protect TT tags from beautify
     const { substituted, stored } = protectTTTags(text);
 
     // Stage 2: HTML formatting
-    const htmlFormatted = beautify.html(substituted, getBeautifyOptions(indentSize, useSpaces));
+    const htmlFormatted = beautify.html(substituted, getBeautifyOptions(indentSize, useSpaces, wrapAttributes));
 
     // Stage 3: Restore TT tags
     const restored = restoreTTTags(htmlFormatted, stored);

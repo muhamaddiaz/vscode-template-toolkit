@@ -125,6 +125,15 @@ console.log('formatter (golden fixture)');
     eq('multi-line TT tag: formatting is idempotent', norm(once), norm(twice));
     eq('multi-line TT tag: interior lines preserved verbatim',
         once.includes("            'a' => 'b',"), true);
+
+    // Multi-attribute tags wrap (default force-expand-multiline); inline TT in
+    // an attribute value stays intact on one line.
+    const anchor = '<a href="[% IF x %]a[% ELSE %]b[% END %]" class="c" target="_blank">t</a>';
+    const wrapped = formatText(anchor, { uri: {} });
+    eq('multi-attr tag wraps to multiple lines', wrapped.split('\n').length > 1, true);
+    eq('inline IF/ELSE/END preserved intact in attribute',
+        wrapped.includes('href="[% IF x %]a[% ELSE %]b[% END %]"'), true);
+    eq('wrapping is idempotent', norm(formatText(wrapped, { uri: {} })), norm(wrapped));
 }
 
 console.log('block-editing (analyzeCompletion)');

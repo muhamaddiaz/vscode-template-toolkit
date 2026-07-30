@@ -34,6 +34,7 @@ Converted from [TextMate Template Toolkit Bundle](https://github.com/textmate/pe
 | `tt.autoInsertEndTag` | `true` | Auto-insert `[% END %]` after a block directive |
 | `tt.autoCloseHtmlTag` | `true` | Auto-insert a closing HTML tag (e.g. `</div>`) |
 | `tt.htmlSupport` | `true` | HTML/CSS/JS IntelliSense inside `.tt` (delegated to built-in services) |
+| `tt.wrapAttributes` | `force-expand-multiline` | How the formatter wraps HTML tag attributes (`preserve`/`auto`/`force`/…) |
 | `tt.diagnostics.enabled` | `true` | Report unbalanced block directives as errors |
 
 ### Snippets:
@@ -57,6 +58,12 @@ Converted from [TextMate Template Toolkit Bundle](https://github.com/textmate/pe
 - WRAPPER
 
 ## Release Notes
+
+### 0.5.0
+- **Attribute wrapping** in the formatter via `tt.wrapAttributes` (default `force-expand-multiline`); inline TT in attribute values is preserved
+
+### 0.4.1
+- Fixed the formatter adding a tab on every save to the interior of a multi-line `[% ... %]` tag
 
 ### 0.4.0
 - **Embedded HTML / CSS / JS IntelliSense** inside `.tt` files, delegated to VS Code's built-in language services (`tt.htmlSupport`)
