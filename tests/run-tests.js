@@ -59,7 +59,7 @@ const { scanSymbols, documentSymbols } = require(path.join(SRC, 'tt-symbols.js')
 const { inSymbolContext } = require(path.join(SRC, 'providers', 'tt-symbol-provider.js'));
 const { scanHtmlTags, htmlFoldPairs } = require(path.join(SRC, 'html-scan.js'));
 const { autoCloseTag } = require(path.join(SRC, 'providers', 'html-tag-editing.js'));
-const { maskTTTags } = require(path.join(SRC, 'providers', 'embedded-language-provider.js'));
+const { maskTTTags, regionKindAt, buildEmbeddedView } = require(path.join(SRC, 'providers', 'embedded-language-provider.js'));
 
 // ---------------------------------------------------------------------------
 // Tiny assertion harness
@@ -253,6 +253,29 @@ console.log('embedded HTML view (maskTTTags)');
         eq('multiline: HTML preserved', masked.endsWith('<div>'), true);
     }
     eq('leaves plain HTML untouched', maskTTTags('<div><span></span></div>'), '<div><span></span></div>');
+}
+
+console.log('embedded region detection (regionKindAt / buildEmbeddedView)');
+{
+    const doc = '<style>\n.a { color: red; }\n</style>\n<div>x</div>\n<script>\nvar y = 1;\n</script>';
+    const cssOffset = doc.indexOf('color');
+    const htmlOffset = doc.indexOf('<div>') + 1;
+    const jsOffset = doc.indexOf('var y');
+    eq('inside <style> => css', regionKindAt(doc, cssOffset), 'css');
+    eq('in markup => html', regionKindAt(doc, htmlOffset), 'html');
+    eq('inside <script> => js', regionKindAt(doc, jsOffset), 'js');
+
+    const cssView = buildEmbeddedView(doc, 'css');
+    eq('css view keeps CSS content', cssView.includes('.a { color: red; }'), true);
+    eq('css view blanks the <div> markup', cssView.includes('<div>'), false);
+    eq('css view preserves length', cssView.length, doc.length);
+
+    const htmlView = buildEmbeddedView(doc, 'html');
+    eq('html view keeps the <div>', htmlView.includes('<div>x</div>'), true);
+
+    // TT tags masked even inside a style block
+    const ttInCss = '<style>.a { width: [% w %]px; }</style>';
+    eq('css view masks TT inside style', /\[%|%\]/.test(buildEmbeddedView(ttInCss, 'css')), false);
 }
 
 console.log('template links (resolveTemplate)');

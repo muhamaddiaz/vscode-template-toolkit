@@ -4,16 +4,22 @@
 /**
  * Embedded HTML/CSS/JS IntelliSense for .tt files.
  *
- * A .tt document has language id `tt`, so VS Code's built-in HTML and CSS
+ * A .tt document has language id `tt`, so VS Code's built-in HTML, CSS and JS
  * language services never run on it. This provider forwards completion and
- * hover requests to those services via a position-preserving *virtual*
- * document: the original text with every TT tag (`[% ... %]`) blanked to
- * spaces, exposed under a custom scheme with a `.html` path so VS Code treats
- * it as HTML. Because the HTML language service itself embeds CSS and JS, a
- * single HTML view covers markup, `<style>` and `<script>` regions.
+ * hover requests to those services via position-preserving *virtual*
+ * documents.
  *
- * Positions are preserved 1:1 (only characters are replaced, never counts), so
- * the returned completion/hover ranges map straight back onto the .tt document.
+ * The `executeCompletionItemProvider` command only runs the providers of the
+ * virtual document's own language, and the HTML provider does not surface the
+ * completions of embedded `<style>`/`<script>` regions. So we pick the virtual
+ * document's language from the region under the cursor:
+ *   - inside `<style>`  -> a `.css` view (only style contents kept)
+ *   - inside `<script>` -> a `.js` view  (only script contents kept)
+ *   - otherwise         -> a `.html` view (TT tags masked out)
+ *
+ * Every view keeps the original character offsets (characters are replaced,
+ * never removed), so returned completion/hover ranges map straight back onto
+ * the .tt document.
  *
  * @module providers/embedded-language-provider
  */
@@ -24,27 +30,106 @@ const { forEachTag } = require('../tt-block-scan');
 const SCHEME = 'tt-embedded';
 
 /**
- * Replace every TT tag with spaces (preserving newlines and length), yielding a
- * plain-HTML view of the document.
+ * Blank a range of characters to spaces (keeping newlines) in place.
+ * @param {string[]} chars
+ * @param {number} start
+ * @param {number} end
+ */
+function blank(chars, start, end) {
+    for (let i = start; i < end && i < chars.length; i++) {
+        const c = chars[i];
+        if (c !== '\n' && c !== '\r') chars[i] = ' ';
+    }
+}
+
+/**
+ * Blank every TT tag in place.
+ * @param {string[]} chars
+ * @param {string} text
+ */
+function blankTTTags(chars, text) {
+    forEachTag(text, (innerStart, innerEnd) => {
+        blank(chars, innerStart - 2, innerEnd + 2);
+    });
+}
+
+/**
+ * Find `<style>`/`<script>` regions and the content offsets between the tags.
  *
  * @param {string} text
+ * @returns {{ lang: 'css'|'js', start: number, end: number }[]}
+ */
+function embeddedRegions(text) {
+    const regions = [];
+    const open = /<(style|script)\b[^>]*>/gi;
+    let m;
+    while ((m = open.exec(text)) !== null) {
+        const name = m[1].toLowerCase();
+        const lang = name === 'style' ? 'css' : 'js';
+        const start = m.index + m[0].length;
+        const close = new RegExp('</' + name + '\\s*>', 'i');
+        const rest = text.slice(start);
+        const cm = close.exec(rest);
+        const end = cm ? start + cm.index : text.length;
+        regions.push({ lang, start, end });
+        open.lastIndex = end;
+    }
+    return regions;
+}
+
+/**
+ * Which embedded language governs the given offset.
+ *
+ * @param {string} text
+ * @param {number} offset
+ * @returns {'html'|'css'|'js'}
+ */
+function regionKindAt(text, offset) {
+    for (const r of embeddedRegions(text)) {
+        if (offset >= r.start && offset <= r.end) return r.lang;
+    }
+    return 'html';
+}
+
+/**
+ * Build a virtual view of `text` for the given embedded language, preserving
+ * offsets. TT tags are always masked.
+ *
+ * @param {string} text
+ * @param {'html'|'css'|'js'} kind
  * @returns {string}
  */
-function maskTTTags(text) {
+function buildEmbeddedView(text, kind) {
     const chars = text.split('');
-    forEachTag(text, (innerStart, innerEnd) => {
-        for (let i = innerStart - 2; i < innerEnd + 2 && i < chars.length; i++) {
-            const c = chars[i];
-            if (c !== '\n' && c !== '\r') chars[i] = ' ';
+
+    if (kind !== 'html') {
+        // Keep only the contents of matching regions; blank everything else.
+        const keep = new Array(text.length).fill(false);
+        for (const r of embeddedRegions(text)) {
+            if (r.lang === kind) {
+                for (let i = r.start; i < r.end; i++) keep[i] = true;
+            }
         }
-    });
+        for (let i = 0; i < chars.length; i++) {
+            if (!keep[i] && chars[i] !== '\n' && chars[i] !== '\r') chars[i] = ' ';
+        }
+    }
+
+    blankTTTags(chars, text);
     return chars.join('');
 }
 
 /**
- * True if the position is inside a `[% %]` tag (where TT providers, not HTML,
- * should answer).
- *
+ * Plain-HTML view (TT tags masked). Kept as a named export for tests.
+ * @param {string} text
+ * @returns {string}
+ */
+function maskTTTags(text) {
+    return buildEmbeddedView(text, 'html');
+}
+
+/**
+ * True if the position is inside a `[% %]` tag (where TT providers answer).
  * @param {vscode.TextDocument} document
  * @param {vscode.Position} position
  * @returns {boolean}
@@ -57,12 +142,10 @@ function insideTTTag(document, position) {
 }
 
 // --- Virtual document plumbing --------------------------------------------
-/** @type {Map<string, string>} original uri string -> masked HTML content */
-const contentByOriginal = new Map();
-/** @type {Map<string, string>} id -> original uri string */
-const originalById = new Map();
-/** @type {Map<string, string>} original uri string -> id */
-const idByOriginal = new Map();
+/** @type {Map<string, string>} id -> virtual content */
+const contentById = new Map();
+/** @type {Map<string, string>} "originalUri::kind" -> id */
+const idByKey = new Map();
 let nextId = 1;
 
 const onDidChangeEmitter = new vscode.EventEmitter();
@@ -71,30 +154,31 @@ const contentProvider = {
     onDidChange: onDidChangeEmitter.event,
     /** @param {vscode.Uri} uri */
     provideTextDocumentContent(uri) {
-        const m = uri.path.match(/^\/(\d+)\.html$/);
+        const m = uri.path.match(/^\/(\d+)\.(?:html|css|js)$/);
         if (!m) return '';
-        const original = originalById.get(m[1]);
-        return (original && contentByOriginal.get(original)) || '';
+        return contentById.get(m[1]) || '';
     },
 };
 
+const EXT = { html: 'html', css: 'css', js: 'js' };
+
 /**
  * @param {string} original - original document uri string
- * @returns {vscode.Uri}
+ * @param {'html'|'css'|'js'} kind
+ * @returns {{ uri: vscode.Uri, id: string }}
  */
-function virtualUriFor(original) {
-    let id = idByOriginal.get(original);
+function virtualUriFor(original, kind) {
+    const key = original + '::' + kind;
+    let id = idByKey.get(key);
     if (id === undefined) {
         id = String(nextId++);
-        idByOriginal.set(original, id);
-        originalById.set(id, original);
+        idByKey.set(key, id);
     }
-    return vscode.Uri.parse(`${SCHEME}://embedded/${id}.html`);
+    return { uri: vscode.Uri.parse(`${SCHEME}://embedded/${id}.${EXT[kind]}`), id };
 }
 
 /**
- * Update the virtual document for `document` and run a built-in command against
- * it at `position`.
+ * Update the appropriate virtual document and run a built-in command against it.
  *
  * @param {string} command
  * @param {vscode.TextDocument} document
@@ -105,18 +189,20 @@ function virtualUriFor(original) {
 function forward(command, document, position, triggerCharacter) {
     const config = vscode.workspace.getConfiguration('tt', document.uri);
     if (!config.get('htmlSupport', true)) return undefined;
-    if (insideTTTag(document, position)) return undefined; // TT providers handle this
+    if (insideTTTag(document, position)) return undefined;
 
-    const original = document.uri.toString();
-    contentByOriginal.set(original, maskTTTags(document.getText()));
-    const vUri = virtualUriFor(original);
-    onDidChangeEmitter.fire(vUri);
+    const text = document.getText();
+    const kind = regionKindAt(text, document.offsetAt(position));
+    const { uri, id } = virtualUriFor(document.uri.toString(), kind);
 
-    return vscode.commands.executeCommand(command, vUri, position, triggerCharacter);
+    contentById.set(id, buildEmbeddedView(text, kind));
+    onDidChangeEmitter.fire(uri);
+
+    return vscode.commands.executeCommand(command, uri, position, triggerCharacter);
 }
 
 /**
- * Forwards completion requests to the HTML/CSS/JS language services.
+ * Forwards completion requests to the embedded language services.
  */
 class EmbeddedCompletionProvider {
     /**
@@ -136,7 +222,7 @@ class EmbeddedCompletionProvider {
 }
 
 /**
- * Forwards hover requests to the HTML/CSS language services.
+ * Forwards hover requests to the embedded language services.
  */
 class EmbeddedHoverProvider {
     /**
@@ -163,7 +249,7 @@ function registerEmbeddedLanguages(context) {
         vscode.languages.registerCompletionItemProvider(
             selector,
             new EmbeddedCompletionProvider(),
-            '<', ' ', '"', "'", '=', '/', ':', '-', '.', '@', '!'
+            '<', ' ', '"', "'", '=', '/', ':', '-', '.', '@', '!', '(', ',', '$'
         ),
         vscode.languages.registerHoverProvider(selector, new EmbeddedHoverProvider())
     );
@@ -171,5 +257,8 @@ function registerEmbeddedLanguages(context) {
 
 module.exports = {
     maskTTTags,
+    embeddedRegions,
+    regionKindAt,
+    buildEmbeddedView,
     registerEmbeddedLanguages,
 };
