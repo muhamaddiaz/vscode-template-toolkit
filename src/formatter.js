@@ -179,6 +179,56 @@ function countDirectives(line) {
  * @param {string} indentStr - Indentation string
  * @returns {string} - Text with proper TT indentation
  */
+/**
+ * Character ranges that fall inside an HTML attribute value (between quotes).
+ *
+ * TT tags are skipped so that quotes inside "[% ... %]" don't affect the scan.
+ * Used so the block-indenter treats a TT directive inside an attribute value as
+ * plain text, and leaves multi-line attribute values untouched.
+ *
+ * @param {string} text
+ * @returns {[number, number][]}
+ */
+function attributeValueRanges(text) {
+    const ranges = [];
+    const n = text.length;
+    let i = 0;
+    let inTag = false;
+    let quote = null;
+    let quoteStart = -1;
+
+    while (i < n) {
+        // Skip whole TT tags — their contents are not HTML.
+        if (text[i] === '[' && text[i + 1] === '%') {
+            let j = i + 2;
+            while (j < n && !(text[j] === '%' && text[j + 1] === ']')) j++;
+            i = j < n ? j + 2 : n;
+            continue;
+        }
+
+        const c = text[i];
+        if (quote !== null) {
+            if (c === quote) {
+                ranges.push([quoteStart, i]);
+                quote = null;
+            }
+        } else if (inTag) {
+            if (c === '"' || c === "'") {
+                quote = c;
+                quoteStart = i + 1;
+            } else if (c === '>') {
+                inTag = false;
+            }
+        } else if (c === '<') {
+            const next = text[i + 1];
+            if (next && /[a-zA-Z/!]/.test(next)) inTag = true;
+        }
+        i++;
+    }
+
+    return ranges;
+}
+
 function applyTTBlockIndentation(text, indentStr) {
     const lines = text.split('\n');
     const result = [];
@@ -195,17 +245,25 @@ function applyTTBlockIndentation(text, indentStr) {
         }
     }
 
+    // Character ranges inside HTML attribute values. js-beautify preserves the
+    // contents of quoted attribute values verbatim, so TT tags there are not
+    // block structure and their lines must not be reindented.
+    const attrRanges = attributeValueRanges(text);
+    const inAttr = (pos) => attrRanges.some(([s, e]) => pos >= s && pos < e);
+
     let lineStart = 0;
     for (const line of lines) {
         const currentLineStart = lineStart;
         lineStart += line.length + 1; // account for the split '\n'
 
         // A line whose start falls *inside* a TT tag is the interior of a
-        // multi-line "[% ... %]" tag. Those lines are template code, not HTML,
-        // and js-beautify never reindented them — reindenting here would add a
+        // multi-line "[% ... %]" tag; a line whose start falls inside an HTML
+        // attribute value is the interior of a multi-line attribute. Both are
+        // content js-beautify never reindented — reindenting here would stack a
         // level on top of the existing indentation on every save. Pass them
         // through verbatim.
-        if (tagSpans.some(([s, e]) => s < currentLineStart && currentLineStart < e)) {
+        const isTagInterior = tagSpans.some(([s, e]) => s < currentLineStart && currentLineStart < e);
+        if (isTagInterior || inAttr(currentLineStart)) {
             result.push(line);
             continue;
         }
@@ -221,8 +279,22 @@ function applyTTBlockIndentation(text, indentStr) {
         // Get the HTML indentation from js-beautify
         const htmlIndent = line.match(/^(\s*)/)?.[1] ?? '';
 
-        // Count directives that affect indentation
-        const { openCount, midCount, closeCount } = countDirectives(trimmed);
+        // Count block directives on this line, ignoring any that sit inside an
+        // HTML attribute value (those are not block structure).
+        let openCount = 0;
+        let midCount = 0;
+        let closeCount = 0;
+        {
+            const re = new RegExp(TT_DIRECTIVE_PATTERN.source, 'gi');
+            let m;
+            while ((m = re.exec(line)) !== null) {
+                if (inAttr(currentLineStart + m.index)) continue;
+                const directive = m[1].toUpperCase();
+                if (BLOCK_OPEN_DIRECTIVES.has(directive)) openCount++;
+                else if (BLOCK_MID_DIRECTIVES.has(directive)) midCount++;
+                else if (BLOCK_CLOSE_DIRECTIVES.has(directive)) closeCount++;
+            }
+        }
 
         // Calculate the indent used to PRINT this line:
         // - MID and CLOSE directives deindent BEFORE the line

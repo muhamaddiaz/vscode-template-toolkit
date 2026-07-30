@@ -134,6 +134,20 @@ console.log('formatter (golden fixture)');
     eq('inline IF/ELSE/END preserved intact in attribute',
         wrapped.includes('href="[% IF x %]a[% ELSE %]b[% END %]"'), true);
     eq('wrapping is idempotent', norm(formatText(wrapped, { uri: {} })), norm(wrapped));
+
+    // A ternary split across lines *inside* an attribute value must not gain a
+    // tab on every save (directives inside the value are not block structure).
+    const attrTernary = [
+        '<a href="[% IF x %]',
+        '        [% a %]',
+        '    [% ELSE %]',
+        '        [% b %]',
+        '    [% END %]" class="c">t</a>',
+    ].join('\n');
+    const t1 = formatText(attrTernary, { uri: {} });
+    const t2 = formatText(t1, { uri: {} });
+    eq('multi-line attribute-value ternary: idempotent', norm(t1), norm(t2));
+    eq('attribute-value interior lines preserved', t1.includes('        [% a %]'), true);
 }
 
 console.log('block-editing (analyzeCompletion)');

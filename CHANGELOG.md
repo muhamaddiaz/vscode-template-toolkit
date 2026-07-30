@@ -3,6 +3,9 @@ All notable changes to the "tt3" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## 0.5.1
+- Fixed the formatter adding a tab on every save when a TT block (e.g. an `[% IF %]...[% ELSE %]...[% END %]` ternary) is split across several lines *inside an HTML attribute value*. Directives inside attribute values are no longer treated as block structure, and multi-line attribute values are left as-is.
+
 ## 0.5.0
 - **Attribute wrapping** — the formatter now lays out HTML tag attributes with the new `tt.wrapAttributes` setting (default `force-expand-multiline`): tags with more than one attribute get one attribute per line. Inline TT tags (e.g. `[% IF %]...[% END %]` in an `href`) are kept intact inside the attribute value. Set `tt.wrapAttributes` to `preserve` or `auto` to keep the old single-line behavior.
 
