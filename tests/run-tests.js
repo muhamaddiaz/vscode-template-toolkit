@@ -24,9 +24,10 @@ class FoldingRange { constructor(start, end, kind) { this.start = start; this.en
 class Diagnostic { constructor(range, message, severity) { this.range = range; this.message = message; this.severity = severity; } }
 class DocumentLink { constructor(range, target) { this.range = range; this.target = target; } }
 class EventEmitter { constructor() { this.event = () => ({ dispose() {} }); } fire() {} dispose() {} }
+class TextEdit { constructor(range, newText) { this.range = range; this.newText = newText; } static replace(range, newText) { return new TextEdit(range, newText); } }
 
 const vscodeStub = {
-    Position, Range, Selection, FoldingRange, Diagnostic, DocumentLink, EventEmitter,
+    Position, Range, Selection, FoldingRange, Diagnostic, DocumentLink, EventEmitter, TextEdit,
     FoldingRangeKind: { Region: 'region' },
     DiagnosticSeverity: { Error: 0, Warning: 1 },
     Uri: { file: (p) => ({ fsPath: p, toString: () => 'file://' + p }) },
@@ -48,7 +49,7 @@ Module._load = function (request) {
 // Modules under test
 // ---------------------------------------------------------------------------
 const SRC = path.join(__dirname, '..', 'src');
-const { formatText } = require(path.join(SRC, 'formatter.js'));
+const { formatText, createDocumentRangeFormattingEditProvider } = require(path.join(SRC, 'formatter.js'));
 const { analyzeCompletion } = require(path.join(SRC, 'providers', 'block-editing.js'));
 const { computeBlockDiagnostics } = require(path.join(SRC, 'providers', 'diagnostics-provider.js'));
 const { TTFoldingProvider } = require(path.join(SRC, 'providers', 'folding-provider.js'));
@@ -148,6 +149,30 @@ console.log('formatter (golden fixture)');
     const t2 = formatText(t1, { uri: {} });
     eq('multi-line attribute-value ternary: idempotent', norm(t1), norm(t2));
     eq('attribute-value interior lines preserved', t1.includes('        [% a %]'), true);
+}
+
+console.log('range formatting / format-on-paste (no extra trailing newline)');
+{
+    // Simulate what VS Code does on paste: format-on-paste invokes
+    // provideDocumentRangeFormattingEdits over the pasted range. The expanded
+    // range never includes a trailing newline (it stops at the end of the
+    // last line's text), so the edit must not introduce one either.
+    const text = '<div>\n  <span>hi</span>\n</div>\n';
+    const lines = text.replace(/\n$/, '').split('\n');
+    const doc = {
+        uri: { fsPath: 'mem.tt' },
+        getText: (range) => {
+            if (!range) return text;
+            const slice = lines.slice(range.start.line, range.end.line + 1);
+            return slice.join('\n');
+        },
+        lineAt: (i) => ({ text: lines[i] }),
+    };
+    const provider = createDocumentRangeFormattingEditProvider();
+    const range = new Range(new Position(1, 2), new Position(1, 2)); // cursor on the pasted line
+    const edits = provider.provideDocumentRangeFormattingEdits(doc, range);
+    eq('range format produces exactly one edit', edits.length, 1);
+    eq('range-formatted text has no trailing newline', /\n$/.test(edits[0].newText), false);
 }
 
 console.log('block-editing (analyzeCompletion)');

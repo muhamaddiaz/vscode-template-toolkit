@@ -3,6 +3,9 @@ All notable changes to the "tt3" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## 0.5.2
+- Fixed **Format Selection** / **format-on-paste** inserting an extra blank line on every use. js-beautify always appends a trailing newline (`end_with_newline: true`), but the formatted range never included one in the original document, so the edit grew the file by one line each time.
+
 ## 0.5.1
 - Fixed the formatter adding a tab on every save when a TT block (e.g. an `[% IF %]...[% ELSE %]...[% END %]` ternary) is split across several lines *inside an HTML attribute value*. Directives inside attribute values are no longer treated as block structure, and multi-line attribute values are left as-is.
 

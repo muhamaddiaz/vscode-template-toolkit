@@ -59,6 +59,12 @@ Converted from [TextMate Template Toolkit Bundle](https://github.com/textmate/pe
 
 ## Release Notes
 
+### 0.5.2
+- Fixed **Format Selection** / **format-on-paste** inserting an extra blank line on every use
+
+### 0.5.1
+- Fixed the formatter adding a tab on every save when a TT block is split across lines inside an HTML attribute value
+
 ### 0.5.0
 - **Attribute wrapping** in the formatter via `tt.wrapAttributes` (default `force-expand-multiline`); inline TT in attribute values is preserved
 

@@ -469,8 +469,14 @@ function createDocumentRangeFormattingEditProvider() {
                 new vscode.Position(range.end.line, document.lineAt(range.end.line).text.length)
             );
             const selectedText = document.getText(expandedRange);
+            // expandedRange ends at the end of the last line's text (not past
+            // its newline), so selectedText never has a trailing newline.
+            // js-beautify's end_with_newline always appends one; strip it back
+            // off so range formatting (and format-on-paste) doesn't insert an
+            // extra blank line on every use.
+            const formatted = formatText(selectedText, document).replace(/\r?\n$/, '');
             return [
-                vscode.TextEdit.replace(expandedRange, formatText(selectedText, document))
+                vscode.TextEdit.replace(expandedRange, formatted)
             ];
         },
     };
