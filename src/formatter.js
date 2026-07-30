@@ -184,7 +184,32 @@ function applyTTBlockIndentation(text, indentStr) {
     const result = [];
     let indentLevel = 0;
 
+    // Character ranges of TT tags (same pattern used to protect them before
+    // beautify, so spans line up with what js-beautify left untouched).
+    const tagSpans = [];
+    {
+        const re = new RegExp(TT_TAG_PATTERN.source, 'g');
+        let m;
+        while ((m = re.exec(text)) !== null) {
+            tagSpans.push([m.index, m.index + m[0].length]);
+        }
+    }
+
+    let lineStart = 0;
     for (const line of lines) {
+        const currentLineStart = lineStart;
+        lineStart += line.length + 1; // account for the split '\n'
+
+        // A line whose start falls *inside* a TT tag is the interior of a
+        // multi-line "[% ... %]" tag. Those lines are template code, not HTML,
+        // and js-beautify never reindented them — reindenting here would add a
+        // level on top of the existing indentation on every save. Pass them
+        // through verbatim.
+        if (tagSpans.some(([s, e]) => s < currentLineStart && currentLineStart < e)) {
+            result.push(line);
+            continue;
+        }
+
         const trimmed = line.trim();
 
         // Empty lines pass through

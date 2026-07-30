@@ -111,6 +111,20 @@ console.log('formatter (golden fixture)');
     eq('format(test.tt) === test-expected.tt', norm(formatText(input, { uri: {} })), norm(expected));
     eq('idempotent: format(test-expected.tt) === itself',
         norm(formatText(expected, { uri: {} })), norm(expected));
+
+    // A multi-line "[% ... %]" tag must not gain a tab on every save.
+    const multiline = [
+        '<td>[% FILTER foo({',
+        "            'a' => 'b',",
+        '            });',
+        '        %]',
+        '[% x %][% END %]</td>',
+    ].join('\n');
+    const once = formatText(multiline, { uri: {} });
+    const twice = formatText(once, { uri: {} });
+    eq('multi-line TT tag: formatting is idempotent', norm(once), norm(twice));
+    eq('multi-line TT tag: interior lines preserved verbatim',
+        once.includes("            'a' => 'b',"), true);
 }
 
 console.log('block-editing (analyzeCompletion)');

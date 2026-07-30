@@ -3,6 +3,9 @@ All notable changes to the "tt3" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## 0.4.1
+- Fixed the formatter adding a tab on every save to the interior lines of a multi-line `[% ... %]` tag (e.g. a multi-line `FILTER`). Such interior lines are template code, not HTML, and are now preserved as-is so formatting is stable.
+
 ## 0.4.0
 - **Embedded HTML / CSS / JS IntelliSense** — completion and hover from VS Code's built-in HTML and CSS language services now work inside `.tt` files (tag/attribute completion, CSS properties and color pickers, `<script>` JS). TT tags are masked out so template code is not treated as HTML. Toggle with `tt.htmlSupport`.
 

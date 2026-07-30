@@ -1,0 +1,21 @@
+<tbody>
+
+    [% FOREACH report_research = ir.var.ir_Download.report_research.format.download %]
+
+    <tr data-type="[% FILTER army_datetime({ 'date_format' => '$year', }); %][% report_research.datetime %][% END %]" [% IF report_research.remarks == 'Riding through COVID-19' %] style="display: none;" [% END %]>
+            <td>[% FILTER army_datetime({
+                            'date_format' => '$mday $date_name->{\'month_short\'}->{$mon} $year',
+                            });
+                        %]
+
+                [% report_research.datetime | replace ('01 ','1 ') | replace ('02 ','2 ') | replace ('03 ','3 ') | replace ('04 ','4 ') | replace ('05 ','5 ') | replace ('06 ','6 ') | replace ('07 ','7 ') | replace ('08 ','8 ') | replace ('09 ','9 ')%][% END %]</td>
+            <td>[% report_research.title FILTER replace (' & ',' &amp; ') %]</td>
+            <td>
+            <a href="[% IF ir.user_agent.is_search_engine_swishe %][% report_research.url_link_raw %][% ELSE %][% report_research.url_link %][% END %]" class="arrow-link" target="_blank" title="[% report_research.title FILTER replace (' & ',' &amp; ') %] - PDF Version">
+                    <img class="img-fluid arrow-link-img" src="/assets_new/images/arrow-right-green.png" title="arrow-right" alt="arrow-right">
+                    <span class="ms-1">[% report_research.remarks %]</span>
+                </a>
+            </td>
+        </tr>
+    [% END %]
+</tbody>
